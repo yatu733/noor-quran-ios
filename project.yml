@@ -3,7 +3,6 @@ options:
   bundleIdPrefix: com.noorquran
   deploymentTarget:
     iOS: "15.0"
-  xcodeVersion: "16.0"
 
 targets:
   NoorQuran:
@@ -15,18 +14,22 @@ targets:
           - www
       - path: NoorQuran/www
         type: folder
+    info:
+      path: NoorQuran/Info.plist
+      properties:
+        CFBundleDisplayName: "نور القرآن"
+        UILaunchScreen: {}
+        UISupportedInterfaceOrientations:
+          - UIInterfaceOrientationPortrait
+          - UIInterfaceOrientationLandscapeLeft
+          - UIInterfaceOrientationLandscapeRight
     settings:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: com.noorquran.app
-        INFOPLIST_KEY_CFBundleDisplayName: "نور القرآن"
-        INFOPLIST_KEY_UILaunchScreen_Generation: YES
-        INFOPLIST_KEY_UISupportedInterfaceOrientations: "UIInterfaceOrientationPortrait UIInterfaceOrientationLandscapeLeft UIInterfaceOrientationLandscapeRight"
-        INFOPLIST_KEY_UIRequiresFullScreen: NO
         MARKETING_VERSION: "4.4"
         CURRENT_PROJECT_VERSION: "8"
         SWIFT_VERSION: "5.0"
         ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
-        GENERATE_INFOPLIST_FILE: YES
     dependencies:
       - target: StreakWidget
         embed: true
@@ -36,12 +39,15 @@ targets:
     platform: iOS
     sources:
       - path: StreakWidget
+    info:
+      path: StreakWidget/Info.plist
+      properties:
+        CFBundleDisplayName: "عداد حماسة نور القرآن"
+        NSExtension:
+          NSExtensionPointIdentifier: com.apple.widgetkit-extension
     settings:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: com.noorquran.app.StreakWidget
-        INFOPLIST_KEY_CFBundleDisplayName: "عداد حماسة نور القرآن"
-        INFOPLIST_KEY_NSExtension_NSExtensionPointIdentifier: "com.apple.widgetkit-extension"
         MARKETING_VERSION: "4.4"
         CURRENT_PROJECT_VERSION: "8"
         SWIFT_VERSION: "5.0"
-        GENERATE_INFOPLIST_FILE: YES
