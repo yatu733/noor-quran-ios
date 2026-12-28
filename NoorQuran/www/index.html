@@ -1,0 +1,2674 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>نور القرآن — المصحف الكامل أوفلاين، الحفظ والمراجعة بالآيات والأجزاء</title>
+  <!-- 100% LOCAL OFFLINE BUNDLED ASSETS (ZERO INTERNET REQUIRED) -->
+  <script src="tailwind.min.js"></script>
+  <script src="chart.umd.min.js"></script>
+  <script src="lucide.min.js"></script>
+  <script src="quran_data.js"></script>
+  <script>
+    if (window.tailwind) {
+      tailwind.config = {
+        darkMode: 'class',
+        theme: {
+          extend: {
+            fontFamily: {
+              sans: ['Segoe UI', 'Tahoma', 'Noto Sans Arabic', 'Droid Arabic Kufi', 'Arial', 'sans-serif'],
+              quran: ['Amiri Quran Local', 'Amiri Local', 'serif'],
+            },
+            colors: {
+              emeraldDeep: '#0F5132',
+              goldAccent: '#C59B38',
+              parchment: '#F8F5EC',
+              parchmentDark: '#101E19',
+              cardDark: '#162922',
+            }
+          }
+        }
+      };
+    }
+  </script>
+  <style>
+    @font-face {
+      font-family: 'Amiri Quran Local';
+      src: url('AmiriQuran-Regular.ttf') format('truetype');
+      font-weight: 400;
+      font-style: normal;
+      font-display: swap;
+    }
+    @font-face {
+      font-family: 'Amiri Local';
+      src: url('Amiri-Regular.ttf') format('truetype');
+      font-weight: 400;
+      font-style: normal;
+      font-display: swap;
+    }
+    body { font-family: 'Segoe UI', 'Tahoma', 'Noto Sans Arabic', 'Droid Arabic Kufi', Arial, sans-serif; }
+    .quran-text { font-family: 'Amiri Quran Local', 'Amiri Local', serif; font-weight: 400 !important; font-feature-settings: "kern" 1, "liga" 1, "mark" 1, "mkmk" 1; text-rendering: optimizeLegibility; line-height: 2.55; word-spacing: 3px; }
+    .ayah-hidden { filter: blur(8px); user-select: none; cursor: pointer; transition: filter 0.25s ease, background-color 0.25s ease; }
+    .ayah-hidden:hover { filter: blur(5px); }
+    .ayah-revealed { filter: none; background-color: rgba(16, 185, 129, 0.12); border-radius: 6px; padding: 0 4px; }
+    .ayah-bookmarked { background-color: rgba(245, 158, 11, 0.22); border-radius: 8px; padding: 2px 5px; box-shadow: 0 0 0 1px rgba(245, 158, 11, 0.5); }
+    .ayah-mem-highlight { border-bottom: 2px solid rgba(16, 185, 129, 0.55); }
+    .ayah-badge { display: inline-flex; align-items: center; justify-content: center; font-family: 'Amiri Local', serif; font-size: 0.85em; color: #b48a3e; margin: 0 5px; padding: 0 4px; }
+    .dark .ayah-badge { color: #e6c166; }
+    .custom-scroll::-webkit-scrollbar { width: 6px; height: 6px; }
+    .custom-scroll::-webkit-scrollbar-thumb { background: rgba(15, 81, 50, 0.25); border-radius: 999px; }
+    .dark .custom-scroll::-webkit-scrollbar-thumb { background: rgba(212, 175, 55, 0.3); }
+    .islamic-pattern { background-image: radial-gradient(rgba(197, 155, 56, 0.14) 1px, transparent 1px); background-size: 18px 18px; }
+  </style>
+</head>
+<body class="bg-parchment text-slate-800 dark:bg-parchmentDark dark:text-slate-100 min-h-screen transition-colors duration-200">
+
+  <!-- Toast Notification -->
+  <div id="toast-container" class="fixed bottom-5 left-5 z-50 flex flex-col gap-2 max-w-sm pointer-events-none"></div>
+
+  <!-- Daily Reminder Banner -->
+  <div id="reminder-banner" class="hidden fixed top-20 left-1/2 -translate-x-1/2 z-50 w-[92%] max-w-lg rounded-2xl bg-gradient-to-l from-amber-600 to-orange-600 text-white p-4 shadow-2xl border border-amber-300/60 flex items-center justify-between gap-3">
+    <div class="flex items-center gap-3">
+      <span class="text-2xl">🔔</span>
+      <div>
+        <div class="font-extrabold text-sm">تذكير ورد القرآن اليومي</div>
+        <div id="reminder-banner-msg" class="text-xs text-amber-100 mt-0.5">حان وقت مراجعة وردك اليومي والحفاظ على سلسلتك الحماسية!</div>
+      </div>
+    </div>
+    <button id="reminder-banner-close" class="px-3 py-1.5 rounded-xl bg-white/20 hover:bg-white/30 text-xs font-bold shrink-0">حسناً</button>
+  </div>
+
+  <!-- Top Navigation Header -->
+  <header class="sticky top-0 z-40 bg-white/95 dark:bg-cardDark/95 backdrop-blur border-b border-emerald-900/10 dark:border-emerald-400/15 shadow-sm">
+    <div class="max-w-7xl mx-auto px-3 sm:px-6 h-16 flex items-center justify-between gap-2">
+      <div class="flex items-center gap-2 shrink-0">
+        <div class="w-9 h-9 sm:w-10 sm:h-10 rounded-xl bg-gradient-to-br from-emerald-800 to-emerald-600 flex items-center justify-center text-amber-300 shadow">
+          <i data-lucide="book-open-text" class="w-5 h-5"></i>
+        </div>
+        <div>
+          <h1 class="text-base font-extrabold text-emerald-900 dark:text-emerald-200 leading-tight flex items-center gap-1.5">
+            <span>نور القرآن</span>
+            <span class="text-[10px] px-1.5 py-0.5 rounded-md bg-emerald-100 dark:bg-emerald-900/50 text-emerald-800 dark:text-emerald-300 font-bold">أوفلاين 100%</span>
+          </h1>
+          <p class="text-[10px] text-slate-500 dark:text-slate-400 hidden xl:block">المصحف الكامل بدون إنترنت • الحفظ بالآيات • المراجعة</p>
+        </div>
+      </div>
+
+      <!-- Desktop Navigation -->
+      <nav class="hidden lg:flex items-center gap-1 bg-emerald-950/5 dark:bg-white/5 p-1 rounded-xl">
+        <button data-tab="dashboard" class="nav-btn px-3 py-2 rounded-lg text-xs xl:text-sm font-bold flex items-center gap-1.5 transition">
+          <i data-lucide="flame" class="w-4 h-4"></i><span>الرئيسية والمراجعة</span>
+        </button>
+        <button data-tab="mushaf" class="nav-btn px-3 py-2 rounded-lg text-xs xl:text-sm font-bold flex items-center gap-1.5 transition">
+          <i data-lucide="book-open" class="w-4 h-4"></i><span>المصحف</span>
+        </button>
+        <button data-tab="khatmah" class="nav-btn px-3 py-2 rounded-lg text-xs xl:text-sm font-bold flex items-center gap-1.5 transition">
+          <i data-lucide="bookmark-check" class="w-4 h-4"></i><span>الختمة</span>
+        </button>
+        <button data-tab="categories" class="nav-btn px-3 py-2 rounded-lg text-xs xl:text-sm font-bold flex items-center gap-1.5 transition">
+          <i data-lucide="layout-grid" class="w-4 h-4"></i><span>تقسيمات السور</span>
+        </button>
+        <button data-tab="setup" class="nav-btn px-3 py-2 rounded-lg text-xs xl:text-sm font-bold flex items-center gap-1.5 transition">
+          <i data-lucide="check-square" class="w-4 h-4"></i><span>ما أحفظه</span>
+        </button>
+        <button data-tab="analytics" class="nav-btn px-3 py-2 rounded-lg text-xs xl:text-sm font-bold flex items-center gap-1.5 transition">
+          <i data-lucide="bar-chart-3" class="w-4 h-4"></i><span>التقدم البياني</span>
+        </button>
+      </nav>
+
+      <!-- Streak Pill, Bell & Theme Toggle -->
+      <div class="flex items-center gap-1.5 shrink-0">
+        <button id="header-streak-btn" title="حماسة المتابعة والتجميدات والجواهر (بلا إنترنت)" class="flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl bg-orange-50 dark:bg-orange-500/15 border border-orange-200 dark:border-orange-500/30 text-orange-600 dark:text-orange-300 text-xs sm:text-sm font-extrabold">
+          <span>🔥</span><span id="hdr-streak-count">0</span>
+          <span class="mx-0.5 text-slate-300 dark:text-slate-600">|</span>
+          <span>❄️</span><span id="hdr-freeze-count" class="text-sky-600 dark:text-sky-300">2/2</span>
+          <span class="mx-0.5 text-slate-300 dark:text-slate-600">|</span>
+          <span>💎</span><span id="hdr-gems-count" class="text-cyan-600 dark:text-cyan-300">0</span>
+        </button>
+        <button id="header-bell-btn" title="إعدادات التذكير اليومي" class="p-2 rounded-xl border border-slate-200 dark:border-slate-700 hover:bg-slate-100 dark:hover:bg-slate-800 transition relative">
+          <i data-lucide="bell" class="w-4 h-4"></i>
+          <span id="hdr-bell-dot" class="hidden w-2 h-2 rounded-full bg-emerald-500 absolute top-1.5 right-1.5"></span>
+        </button>
+        <button id="theme-toggle-btn" title="تبديل الوضع الليلي" class="p-2 rounded-xl border border-slate-200 dark:border-slate-700 hover:bg-slate-100 dark:hover:bg-slate-800 transition">
+          <i data-lucide="moon" class="w-4 h-4 dark:hidden"></i>
+          <i data-lucide="sun" class="w-4 h-4 hidden dark:block text-amber-300"></i>
+        </button>
+        <button id="mobile-menu-btn" title="القائمة" class="lg:hidden p-2 rounded-xl border border-slate-200 dark:border-slate-700">
+          <i data-lucide="menu" class="w-5 h-5"></i>
+        </button>
+      </div>
+    </div>
+
+    <!-- Mobile Navigation Bar -->
+    <div id="mobile-nav" class="hidden lg:hidden border-t border-slate-200 dark:border-slate-800 px-3 py-2 bg-white dark:bg-cardDark grid grid-cols-2 sm:grid-cols-3 gap-1.5">
+      <button data-tab="dashboard" class="nav-btn px-3 py-2 rounded-lg text-xs font-bold flex items-center gap-1.5"><i data-lucide="flame" class="w-4 h-4"></i><span>الرئيسية والمراجعة</span></button>
+      <button data-tab="mushaf" class="nav-btn px-3 py-2 rounded-lg text-xs font-bold flex items-center gap-1.5"><i data-lucide="book-open" class="w-4 h-4"></i><span>المصحف كاملاً</span></button>
+      <button data-tab="khatmah" class="nav-btn px-3 py-2 rounded-lg text-xs font-bold flex items-center gap-1.5"><i data-lucide="bookmark-check" class="w-4 h-4"></i><span>الختمة (حاضر/غايب)</span></button>
+      <button data-tab="categories" class="nav-btn px-3 py-2 rounded-lg text-xs font-bold flex items-center gap-1.5"><i data-lucide="layout-grid" class="w-4 h-4"></i><span>تقسيمات السور</span></button>
+      <button data-tab="setup" class="nav-btn px-3 py-2 rounded-lg text-xs font-bold flex items-center gap-1.5"><i data-lucide="check-square" class="w-4 h-4"></i><span>ما أحفظه</span></button>
+      <button data-tab="analytics" class="nav-btn px-3 py-2 rounded-lg text-xs font-bold flex items-center gap-1.5"><i data-lucide="bar-chart-3" class="w-4 h-4"></i><span>التقدم البياني</span></button>
+    </div>
+  </header>
+
+  <!-- Main Content Container -->
+  <main class="max-w-7xl mx-auto px-3 sm:px-6 py-6">
+
+    <!-- ==================== VIEW 1: DASHBOARD & DAILY REVIEW ==================== -->
+    <section id="view-dashboard" class="view-section space-y-6">
+      <!-- Duolingo-Style Streak Hero Card (100% Offline) -->
+      <div class="rounded-2xl bg-gradient-to-l from-emerald-900 via-emerald-800 to-teal-900 text-white p-5 sm:p-6 shadow-lg islamic-pattern relative overflow-hidden">
+        <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-5">
+          <div class="space-y-2.5">
+            <div class="flex items-center gap-2 flex-wrap">
+              <span class="px-3 py-1 rounded-full bg-amber-400/20 border border-amber-300/40 text-amber-200 text-xs font-bold" id="today-date-label">اليوم</span>
+              <span class="px-2.5 py-1 rounded-full bg-emerald-400/20 border border-emerald-300/40 text-emerald-100 text-[11px] font-bold">✓ يعمل بالكامل بدون إنترنت</span>
+              <span id="streak-status-pill" class="px-3 py-1 rounded-full bg-white/15 text-xs font-bold">ابدأ ورد اليوم لإشعال الحماسة 🔥</span>
+            </div>
+            <div class="flex items-center gap-4 flex-wrap pt-1">
+              <div class="flex items-center gap-2">
+                <span class="text-4xl">🔥</span>
+                <div>
+                  <div class="text-3xl sm:text-4xl font-extrabold leading-none"><span id="dash-streak-count">0</span> <span class="text-lg font-bold text-emerald-200">يوم متتالي</span></div>
+                  <div class="text-xs text-emerald-200/80 mt-0.5">أطول سلسلة: <span id="dash-best-streak">0</span> يوم • النقاط: <span id="dash-xp">0</span> نقطة</div>
+                </div>
+              </div>
+              <div class="h-10 w-px bg-white/20 hidden sm:block"></div>
+              <div class="flex items-center gap-2.5 bg-sky-500/20 border border-sky-300/30 rounded-xl px-3.5 py-2">
+                <span class="text-2xl">❄️</span>
+                <div>
+                  <div class="text-sm font-extrabold text-sky-100"><span id="dash-freeze-count">2</span> / 2 تجميد حماسي</div>
+                  <div id="freeze-progress-text" class="text-[11px] text-sky-200/90">الحد الأقصى لامتلاك التجميدات هو 2 فقط (شراء عند النقص بـ 500 💎)</div>
+                </div>
+              </div>
+              <div class="flex items-center gap-2.5 bg-cyan-500/20 border border-cyan-300/35 rounded-xl px-3.5 py-2">
+                <span class="text-2xl">💎</span>
+                <div>
+                  <div class="text-sm font-extrabold text-cyan-100"><span id="dash-gems-count">0</span> جوهرة</div>
+                  <div class="text-[11px] text-cyan-200/90">كل 500 💎 = تجميد حماسة ❄️</div>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- 7-Day Duolingo Weekly Strip -->
+          <div class="bg-black/20 backdrop-blur-sm rounded-2xl p-3.5 border border-white/10">
+            <div class="flex items-center justify-between gap-2 mb-2.5">
+              <span class="text-xs font-bold text-emerald-100">سجل المتابعة لآخر 7 أيام</span>
+              <span id="next-freeze-badge" class="text-[11px] px-2.5 py-0.5 rounded-lg bg-sky-500/30 border border-sky-300/40 text-sky-100 font-bold">0/7 للتجميد القادم</span>
+            </div>
+            <div id="week-strip" class="grid grid-cols-7 gap-1.5 sm:gap-2"></div>
+          </div>
+        </div>
+
+        <!-- Offline Streak & One-Time Initial Streak + Google Drive Backup Bar -->
+        <div class="mt-4 pt-3.5 border-t border-white/15 space-y-3 text-xs">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <div class="text-emerald-100/90 flex items-center gap-1.5">
+              <i data-lucide="sparkles" class="w-4 h-4 text-amber-300"></i>
+              <span>المتابعة والحماسة وتجميد الحماسة تعمل تلقائياً أوفلاين، مع مزامنة فورية لويدجت الشاشة الرئيسية.</span>
+            </div>
+            <div id="init-streak-box" class="flex flex-wrap items-center gap-1.5"></div>
+          </div>
+
+          <div class="rounded-xl bg-black/20 border border-white/15 p-3 flex flex-wrap items-center justify-between gap-2.5">
+            <div class="flex items-center gap-2">
+              <i data-lucide="cloud" class="w-4 h-4 text-amber-300 shrink-0"></i>
+              <div>
+                <div class="font-bold text-white">حفظ واستعادة التقدم عبر حساب جوجل (Google Drive)</div>
+                <div id="gdrive-backup-status" class="text-[11px] text-emerald-100/80">احفظ نسخة من حماستك ومحفوظك في حسابك على Google Drive حتى لا تضيع عند حذف التطبيق أو تغيير الجهاز.</div>
+              </div>
+            </div>
+            <div class="flex flex-wrap items-center gap-1.5">
+              <button id="gdrive-backup-btn" class="px-3 py-1.5 rounded-lg bg-amber-500 hover:bg-amber-600 text-white font-bold transition flex items-center gap-1.5 shadow-sm">
+                <i data-lucide="cloud-upload" class="w-3.5 h-3.5"></i><span>حفظ في Google Drive</span>
+              </button>
+              <button id="gdrive-restore-btn" class="px-3 py-1.5 rounded-lg bg-white/15 hover:bg-white/25 text-white font-bold transition flex items-center gap-1.5 border border-white/20">
+                <i data-lucide="cloud-download" class="w-3.5 h-3.5"></i><span>استعادة من Google Drive</span>
+              </button>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Duolingo-Style Connected Streak Calendar & Gems/Freeze Shop -->
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-4">
+        <!-- Connected Monthly Streak Calendar -->
+        <div class="lg:col-span-7 bg-white dark:bg-cardDark rounded-2xl p-5 border border-emerald-900/10 dark:border-white/10 shadow-sm space-y-3">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <div>
+              <h2 class="text-base sm:text-lg font-extrabold text-emerald-900 dark:text-emerald-200 flex items-center gap-2">
+                <i data-lucide="calendar-days" class="w-5 h-5 text-amber-500"></i>
+                <span>تقويم الحماسة المتصلة</span>
+              </h2>
+              <p id="cal-month-summary" class="text-[11px] text-slate-500 dark:text-slate-400">تابع سلسلة أيام التزامك المتصلة مثل دولينغو</p>
+            </div>
+            <div class="flex items-center gap-1.5">
+              <button id="cal-prev-month-btn" title="الشهر السابق" class="px-2.5 py-1 rounded-lg border border-slate-200 dark:border-slate-700 hover:bg-slate-100 dark:hover:bg-slate-800 text-xs font-extrabold">‹</button>
+              <span id="cal-month-title" class="text-xs sm:text-sm font-extrabold text-slate-800 dark:text-slate-100 min-w-[115px] text-center"></span>
+              <button id="cal-next-month-btn" title="الشهر التالي" class="px-2.5 py-1 rounded-lg border border-slate-200 dark:border-slate-700 hover:bg-slate-100 dark:hover:bg-slate-800 text-xs font-extrabold">›</button>
+              <button id="cal-today-btn" class="px-2.5 py-1 rounded-lg bg-emerald-50 dark:bg-emerald-900/30 text-emerald-800 dark:text-emerald-200 text-[11px] font-bold">اليوم</button>
+            </div>
+          </div>
+
+          <div class="grid grid-cols-7 text-center text-[11px] font-extrabold text-slate-500 dark:text-slate-400 pb-1">
+            <div>أحد</div><div>إثنين</div><div>ثلاثاء</div><div>أربعاء</div><div>خميس</div><div>جمعة</div><div>سبت</div>
+          </div>
+          <div id="streak-calendar-grid" class="grid grid-cols-7 gap-y-1.5"></div>
+
+          <div class="flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-slate-100 dark:border-slate-800 text-[11px] text-slate-500 dark:text-slate-400">
+            <div class="flex items-center gap-3 flex-wrap">
+              <span class="flex items-center gap-1"><span class="w-3 h-3 rounded-full bg-amber-500 inline-block"></span> يوم حماسة متصل 🔥</span>
+              <span class="flex items-center gap-1"><span class="w-3 h-3 rounded-full bg-sky-500 inline-block"></span> يوم مجمّد ❄️</span>
+              <span class="flex items-center gap-1"><span class="w-3 h-3 rounded-full ring-2 ring-emerald-600 inline-block"></span> اليوم</span>
+            </div>
+          </div>
+        </div>
+
+        <!-- Gems & Unlimited Freeze Shop -->
+        <div class="lg:col-span-5 bg-white dark:bg-cardDark rounded-2xl p-5 border border-emerald-900/10 dark:border-white/10 shadow-sm flex flex-col justify-between gap-4">
+          <div class="space-y-3">
+            <div class="flex items-center justify-between gap-2">
+              <h2 class="text-base sm:text-lg font-extrabold text-emerald-900 dark:text-emerald-200 flex items-center gap-2">
+                <i data-lucide="gem" class="w-5 h-5 text-cyan-500"></i>
+                <span>متجر الجواهر والتجميدات</span>
+              </h2>
+              <span class="px-2.5 py-1 rounded-full bg-cyan-100 dark:bg-cyan-900/40 text-cyan-800 dark:text-cyan-200 text-xs font-extrabold">💎 <span id="shop-gems-balance">0</span></span>
+            </div>
+
+            <div class="rounded-xl bg-gradient-to-l from-sky-50 to-cyan-50 dark:from-sky-950/40 dark:to-cyan-950/30 border border-sky-200 dark:border-sky-800/50 p-3.5 space-y-2.5">
+              <div class="flex items-center justify-between gap-2">
+                <div class="flex items-center gap-2.5">
+                  <span class="text-3xl">❄️</span>
+                  <div>
+                    <div class="font-extrabold text-sm text-slate-900 dark:text-white">تجميد حماسة إضافي</div>
+                    <div class="text-[11px] text-slate-600 dark:text-slate-300">يحمي سلسلتك ليوم كامل عند الغياب • لديك الآن: <strong id="shop-freezes-count">2</strong> / 2 ❄️</div>
+                  </div>
+                </div>
+              </div>
+              <button id="buy-freeze-btn" class="w-full py-2.5 px-4 rounded-xl bg-cyan-600 hover:bg-cyan-700 disabled:opacity-50 disabled:cursor-not-allowed text-white font-extrabold text-xs sm:text-sm transition flex items-center justify-center gap-2 shadow-sm">
+                <span>شراء تجميد حماسة ❄️</span>
+                <span class="px-2 py-0.5 rounded-lg bg-black/20">500 💎</span>
+              </button>
+              <div class="text-[11px] text-center text-slate-500 dark:text-slate-400">يُسمح بامتلاك تجميدين (2/2) كحد أقصى فقط — لا يمكن شراء أكثر من 2</div>
+            </div>
+
+            <div class="space-y-1.5">
+              <div class="text-xs font-extrabold text-slate-700 dark:text-slate-200">كيف تكسب الجواهر تلقائياً (أوفلاين)؟</div>
+              <div class="grid grid-cols-2 gap-1.5 text-[11px]">
+                <div class="p-2 rounded-lg bg-slate-50 dark:bg-slate-900/50 border border-slate-200/70 dark:border-slate-700/70 flex items-center justify-between">
+                  <span>كل يوم التزام</span><strong class="text-cyan-600 dark:text-cyan-300">+25 💎</strong>
+                </div>
+                <div class="p-2 rounded-lg bg-slate-50 dark:bg-slate-900/50 border border-slate-200/70 dark:border-slate-700/70 flex items-center justify-between">
+                  <span>3 أيام متتالية</span><strong class="text-cyan-600 dark:text-cyan-300">+50 💎</strong>
+                </div>
+                <div class="p-2 rounded-lg bg-slate-50 dark:bg-slate-900/50 border border-slate-200/70 dark:border-slate-700/70 flex items-center justify-between">
+                  <span>كل 7 أيام متتالية</span><strong class="text-cyan-600 dark:text-cyan-300">+150 💎</strong>
+                </div>
+                <div class="p-2 rounded-lg bg-amber-50 dark:bg-amber-950/30 border border-amber-200 dark:border-amber-800/50 flex items-center justify-between">
+                  <span>كل 30 يوماً</span><strong class="text-amber-600 dark:text-amber-300">+500 💎</strong>
+                </div>
+              </div>
+            </div>
+          </div>
+          <div id="shop-next-milestone" class="text-[11px] font-bold text-emerald-700 dark:text-emerald-300 bg-emerald-50 dark:bg-emerald-950/30 rounded-xl px-3 py-2 text-center"></div>
+        </div>
+      </div>
+
+      <!-- 3 Main Track KPI Cards -->
+      <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+        <div class="bg-white dark:bg-cardDark rounded-2xl p-4 border border-emerald-900/10 dark:border-white/10 shadow-sm">
+          <div class="flex items-center justify-between mb-2">
+            <span class="text-sm font-bold text-slate-600 dark:text-slate-300 flex items-center gap-1.5"><i data-lucide="award" class="w-4 h-4 text-emerald-600"></i>تقدم الحفظ (السور والآيات)</span>
+            <span id="kpi-mem-pct" class="text-lg font-extrabold text-emerald-700 dark:text-emerald-400">0%</span>
+          </div>
+          <div class="w-full h-2.5 bg-slate-100 dark:bg-slate-800 rounded-full overflow-hidden mb-2">
+            <div id="kpi-mem-bar" class="h-full bg-emerald-600 rounded-full transition-all duration-500" style="width:0%"></div>
+          </div>
+          <div class="flex items-center justify-between text-xs text-slate-500 dark:text-slate-400 font-semibold">
+            <span id="kpi-mem-surahs">0 / 114 سورة</span>
+            <span id="kpi-mem-ayahs">0 / 6,236 آية</span>
+          </div>
+        </div>
+
+        <div class="bg-white dark:bg-cardDark rounded-2xl p-4 border border-emerald-900/10 dark:border-white/10 shadow-sm">
+          <div class="flex items-center justify-between mb-2">
+            <span class="text-sm font-bold text-slate-600 dark:text-slate-300 flex items-center gap-1.5"><i data-lucide="refresh-cw" class="w-4 h-4 text-amber-600"></i>ورد المراجعة اليومي</span>
+            <span id="kpi-rev-pct" class="text-lg font-extrabold text-amber-600 dark:text-amber-400">0%</span>
+          </div>
+          <div class="w-full h-2.5 bg-slate-100 dark:bg-slate-800 rounded-full overflow-hidden mb-2">
+            <div id="kpi-rev-bar" class="h-full bg-amber-500 rounded-full transition-all duration-500" style="width:0%"></div>
+          </div>
+          <div class="flex items-center justify-between text-xs text-slate-500 dark:text-slate-400 font-semibold">
+            <span id="kpi-rev-status">0 / 0 عنصر اليوم</span>
+            <span id="kpi-rev-total">إجمالي المراجعات: 0</span>
+          </div>
+        </div>
+
+        <div class="bg-white dark:bg-cardDark rounded-2xl p-4 border border-emerald-900/10 dark:border-white/10 shadow-sm">
+          <div class="flex items-center justify-between mb-2">
+            <span class="text-sm font-bold text-slate-600 dark:text-slate-300 flex items-center gap-1.5"><i data-lucide="book-open-check" class="w-4 h-4 text-sky-600"></i>القراءة على الحاضر</span>
+            <span id="kpi-read-pct" class="text-lg font-extrabold text-sky-600 dark:text-sky-400">0%</span>
+          </div>
+          <div class="w-full h-2.5 bg-slate-100 dark:bg-slate-800 rounded-full overflow-hidden mb-2">
+            <div id="kpi-read-bar" class="h-full bg-sky-500 rounded-full transition-all duration-500" style="width:0%"></div>
+          </div>
+          <div class="flex items-center justify-between text-xs text-slate-500 dark:text-slate-400 font-semibold">
+            <span id="kpi-read-surahs">0 / 114 سورة مقروءة</span>
+            <span id="kpi-read-today">اليوم: 0 آية</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- Daily Review (4 Modes: Juz / Surahs / Ayahs 1..30+ / Mixed) + Sidebar -->
+      <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+        <div class="lg:col-span-2 bg-white dark:bg-cardDark rounded-2xl p-5 border border-emerald-900/10 dark:border-white/10 shadow-sm space-y-4">
+          <div class="flex flex-wrap items-center justify-between gap-3 pb-3 border-b border-slate-100 dark:border-slate-800">
+            <div>
+              <h2 class="text-lg font-extrabold text-emerald-900 dark:text-emerald-200 flex items-center gap-2">
+                <i data-lucide="calendar-check-2" class="w-5 h-5 text-amber-500"></i>
+                <span>ورد المراجعة اليومي المتجدد</span>
+              </h2>
+              <p id="daily-plan-subtitle" class="text-xs text-slate-500 dark:text-slate-400 mt-0.5">بالأجزاء، بسور معينة، بمقدار آيات (من آية واحدة حتى 30+ آية)، أو مختلط</p>
+            </div>
+            <div class="flex flex-wrap items-center gap-1.5">
+              <button id="btn-custom-today-plan" class="px-3 py-1.5 rounded-xl bg-amber-50 dark:bg-amber-500/15 border border-amber-300/60 text-amber-800 dark:text-amber-200 text-xs font-bold hover:bg-amber-100 transition flex items-center gap-1">
+                <i data-lucide="sliders" class="w-3.5 h-3.5"></i><span>تخصيص / خلط الورد</span>
+              </button>
+              <button id="btn-go-setup" class="px-3 py-1.5 rounded-xl bg-emerald-50 dark:bg-emerald-900/40 text-emerald-800 dark:text-emerald-200 text-xs font-bold hover:bg-emerald-100 transition">تعديل ما أحفظه</button>
+              <button id="btn-refresh-plan" class="px-3 py-1.5 rounded-xl border border-slate-200 dark:border-slate-700 text-xs font-bold hover:bg-slate-50 dark:hover:bg-slate-800 transition flex items-center gap-1">
+                <i data-lucide="shuffle" class="w-3.5 h-3.5"></i><span>توليد تلقائي</span>
+              </button>
+            </div>
+          </div>
+
+          <!-- 4 Review Mode Switcher Pills -->
+          <div class="flex flex-wrap items-center gap-1.5 bg-slate-100 dark:bg-slate-900/60 p-1.5 rounded-xl text-xs font-bold">
+            <button data-rev-mode="juz" class="rev-mode-btn flex-1 min-w-[85px] py-2 px-2 rounded-lg transition">بالأجزاء</button>
+            <button data-rev-mode="surahs" class="rev-mode-btn flex-1 min-w-[85px] py-2 px-2 rounded-lg transition">بسور معيّنة</button>
+            <button data-rev-mode="ayahs" class="rev-mode-btn flex-1 min-w-[100px] py-2 px-2 rounded-lg transition">بالآيات (1–30+)</button>
+            <button data-rev-mode="mixed" class="rev-mode-btn flex-1 min-w-[100px] py-2 px-2 rounded-lg transition">مختلط معاً</button>
+          </div>
+
+          <!-- Inline Quick Ayah Count Bar (Visible when Ayahs mode is selected!) -->
+          <div id="dash-ayah-pace-bar" class="hidden p-3 rounded-xl bg-emerald-50/70 dark:bg-emerald-950/30 border border-emerald-200 dark:border-emerald-800/50 flex flex-wrap items-center justify-between gap-2">
+            <span class="text-xs font-extrabold text-emerald-900 dark:text-emerald-200">اختر عدد الآيات للمراجعة اليوم (من 1 إلى 30 آية فأكثر):</span>
+            <select id="dash-ayah-pace-select" class="rounded-xl border border-emerald-300 dark:border-emerald-700 bg-white dark:bg-slate-900 px-3 py-1.5 text-xs font-extrabold"></select>
+          </div>
+
+          <!-- Manual / Mixed Plan Builder -->
+          <div id="manual-plan-editor" class="hidden p-4 rounded-xl bg-amber-50/70 dark:bg-amber-950/25 border border-amber-300/50 space-y-4">
+            <div class="flex items-center justify-between">
+              <div class="text-xs font-extrabold text-amber-900 dark:text-amber-200">أضف لورد اليوم بحرية: أجزاء كاملة + سور محددة + آية واحدة أو مقطع آيات</div>
+              <button id="close-manual-editor" class="text-xs font-bold text-slate-500 hover:text-slate-800 dark:hover:text-white">إغلاق ✕</button>
+            </div>
+
+            <div class="space-y-1.5">
+              <div class="text-[11px] font-bold text-slate-600 dark:text-slate-300">1. أجزاء من محفوظك:</div>
+              <div id="manual-juz-picker" class="flex flex-wrap gap-1.5"></div>
+            </div>
+
+            <div class="pt-2 border-t border-amber-300/30 grid grid-cols-1 sm:grid-cols-3 gap-2 items-end">
+              <div class="sm:col-span-2">
+                <label class="block text-[11px] font-bold mb-1">2. إضافة سورة معينة لورد اليوم:</label>
+                <select id="manual-add-surah-select" class="w-full rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 px-2.5 py-1.5 text-xs font-bold"></select>
+              </div>
+              <button id="manual-add-surah-btn" class="py-1.5 px-3 rounded-xl bg-emerald-700 hover:bg-emerald-800 text-white text-xs font-bold transition">+ إضافة السورة</button>
+            </div>
+
+            <div class="pt-2 border-t border-amber-300/30 space-y-2">
+              <div class="text-[11px] font-bold text-slate-600 dark:text-slate-300">3. إضافة آية واحدة أو مقطع آيات لورد اليوم (مثلاً: من آية 1 إلى آية 1 أو من 1 إلى 5):</div>
+              <div class="grid grid-cols-2 sm:grid-cols-5 gap-2">
+                <select id="manual-range-surah" class="col-span-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 px-2 py-1.5 text-xs font-bold"></select>
+                <input id="manual-range-from" type="number" min="1" value="1" placeholder="من آية" class="rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 px-2 py-1.5 text-xs font-bold" />
+                <input id="manual-range-to" type="number" min="1" value="1" placeholder="إلى آية" class="rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 px-2 py-1.5 text-xs font-bold" />
+                <button id="manual-add-range-btn" class="col-span-2 sm:col-span-1 py-1.5 px-2.5 rounded-xl bg-amber-600 hover:bg-amber-700 text-white text-xs font-bold transition">+ إضافة</button>
+              </div>
+            </div>
+          </div>
+
+          <div id="daily-review-container" class="space-y-3"></div>
+        </div>
+
+        <!-- Sidebar -->
+        <div class="space-y-4">
+          <!-- Quick Save 1+ Memorized Ayahs Card -->
+          <div class="bg-white dark:bg-cardDark rounded-2xl p-5 border border-emerald-900/10 dark:border-white/10 shadow-sm space-y-3">
+            <h3 class="text-base font-extrabold text-emerald-900 dark:text-emerald-200 flex items-center gap-2"><i data-lucide="plus-circle" class="w-5 h-5 text-emerald-600"></i><span>إضافة حفظ جديد (ولو آية واحدة)</span></h3>
+            <p class="text-[11px] text-slate-500 dark:text-slate-400">سجّل أي آية أو مقطع حفظته الآن ليُحسب في التقدم البياني ويدخل في ورد المراجعة:</p>
+            <div class="space-y-2">
+              <select id="dash-mem-surah" class="w-full rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-900 px-2.5 py-2 text-xs font-bold"></select>
+              <div class="grid grid-cols-2 gap-2">
+                <div>
+                  <label class="block text-[10px] font-bold text-slate-500 mb-0.5">من آية</label>
+                  <input id="dash-mem-from" type="number" min="1" value="1" class="w-full rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-900 px-2.5 py-1.5 text-xs font-bold" />
+                </div>
+                <div>
+                  <label class="block text-[10px] font-bold text-slate-500 mb-0.5">إلى آية</label>
+                  <input id="dash-mem-to" type="number" min="1" value="1" class="w-full rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-900 px-2.5 py-1.5 text-xs font-bold" />
+                </div>
+              </div>
+              <button id="dash-mem-add-btn" class="w-full py-2 rounded-xl bg-emerald-700 hover:bg-emerald-800 text-white text-xs font-bold transition shadow-sm">✓ إضافة للحفظ (حفظت هذه الآيات)</button>
+            </div>
+          </div>
+
+          <!-- Daily Reminder Notifications Card -->
+          <div id="reminder-card" class="bg-white dark:bg-cardDark rounded-2xl p-5 border border-emerald-900/10 dark:border-white/10 shadow-sm space-y-3">
+            <div class="flex items-center justify-between">
+              <h3 class="text-base font-extrabold text-emerald-900 dark:text-emerald-200 flex items-center gap-2"><i data-lucide="bell-ring" class="w-5 h-5 text-amber-500"></i><span>إشعارات التذكير اليومية</span></h3>
+              <label class="inline-flex items-center cursor-pointer gap-1.5">
+                <input id="reminder-enabled-toggle" type="checkbox" class="w-4 h-4 accent-emerald-700 rounded" />
+                <span id="reminder-status-text" class="text-xs font-bold text-slate-500">متوقف</span>
+              </label>
+            </div>
+            <div class="flex items-center gap-2">
+              <input id="reminder-time-input" type="time" value="20:00" class="flex-1 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-900 px-3 py-2 text-sm font-bold" />
+              <button id="test-reminder-btn" class="px-3 py-2 rounded-xl bg-amber-500 hover:bg-amber-600 text-white text-xs font-bold transition shrink-0">تجربة 🔔</button>
+            </div>
+            <div id="reminder-perm-hint" class="text-[11px] text-slate-400"></div>
+          </div>
+
+          <!-- Quick Khatmah Status Card -->
+          <div class="bg-white dark:bg-cardDark rounded-2xl p-5 border border-emerald-900/10 dark:border-white/10 shadow-sm space-y-2.5">
+            <div class="flex items-center justify-between">
+              <h3 class="text-base font-extrabold text-emerald-900 dark:text-emerald-200 flex items-center gap-2"><i data-lucide="bookmark-check" class="w-5 h-5 text-emerald-600"></i><span>موضع الختمة الحالي</span></h3>
+              <button id="dash-go-khatmah" class="text-xs font-bold text-emerald-700 dark:text-emerald-300 hover:underline">قسم الختمة ←</button>
+            </div>
+            <div class="p-2.5 rounded-xl bg-sky-50 dark:bg-sky-900/20 border border-sky-200 dark:border-sky-800/40 text-xs">
+              <div class="font-extrabold text-sky-900 dark:text-sky-200">📖 الحاضر: <span id="dash-kh-hadir-pos">الفاتحة — 1</span></div>
+              <div class="text-sky-700 dark:text-sky-300 font-semibold text-[11px]" id="dash-kh-hadir-pct">التقدم: 0%</div>
+            </div>
+            <div class="p-2.5 rounded-xl bg-amber-50 dark:bg-amber-900/20 border border-amber-200 dark:border-amber-800/40 text-xs">
+              <div class="font-extrabold text-amber-900 dark:text-amber-200">🧠 الغايب: <span id="dash-kh-ghaib-pos">الفاتحة — 1</span></div>
+              <div class="text-amber-700 dark:text-amber-300 font-semibold text-[11px]" id="dash-kh-ghaib-pct">التقدم: 0%</div>
+            </div>
+          </div>
+
+          <!-- Quick Reading on Mushaf Card -->
+          <div class="bg-white dark:bg-cardDark rounded-2xl p-5 border border-emerald-900/10 dark:border-white/10 shadow-sm space-y-2.5">
+            <h3 class="text-base font-extrabold text-emerald-900 dark:text-emerald-200 flex items-center gap-2"><i data-lucide="book-marked" class="w-5 h-5 text-sky-600"></i><span>القراءة على الحاضر السريعة</span></h3>
+            <select id="quick-read-surah" class="w-full rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-900 px-3 py-2 text-xs font-bold"></select>
+            <button id="quick-read-submit" class="w-full py-2 rounded-xl bg-sky-600 hover:bg-sky-700 text-white text-xs font-bold transition shadow-sm">تسجيل قراءة السورة على الحاضر</button>
+            <button id="open-last-read-btn" class="w-full py-2 rounded-xl border border-emerald-700/30 text-emerald-800 dark:text-emerald-300 text-xs font-bold hover:bg-emerald-50 dark:hover:bg-emerald-900/30 transition">فتح المصحف الكامل</button>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== VIEW 2: FULL OFFLINE MUSHAF (1-114) ==================== -->
+    <section id="view-mushaf" class="view-section hidden">
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-5">
+        <div class="lg:col-span-4 bg-white dark:bg-cardDark rounded-2xl border border-emerald-900/10 dark:border-white/10 shadow-sm flex flex-col max-h-[82vh]">
+          <div class="p-4 border-b border-slate-100 dark:border-slate-800 space-y-3">
+            <div class="flex items-center justify-between">
+              <h2 class="font-extrabold text-emerald-900 dark:text-emerald-200">فهرس المصحف النظامي</h2>
+              <span class="text-xs font-bold px-2.5 py-0.5 rounded-full bg-emerald-100 dark:bg-emerald-900/50 text-emerald-800 dark:text-emerald-300">114 سورة أوفلاين</span>
+            </div>
+            <div class="relative">
+              <i data-lucide="search" class="w-4 h-4 text-slate-400 absolute right-3 top-1/2 -translate-y-1/2"></i>
+              <input id="mushaf-search" type="text" placeholder="ابحث باسم السورة أو رقمها..." class="w-full pr-9 pl-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-900 text-sm focus:outline-none focus:ring-2 focus:ring-emerald-600" />
+            </div>
+            <div class="flex flex-wrap gap-1.5 text-[11px] font-bold" id="mushaf-filters">
+              <button data-filter="all" class="mushaf-filter-btn px-2.5 py-1 rounded-lg bg-emerald-700 text-white">الكل</button>
+              <button data-filter="meccan" class="mushaf-filter-btn px-2.5 py-1 rounded-lg bg-slate-100 dark:bg-slate-800">مكية</button>
+              <button data-filter="medinan" class="mushaf-filter-btn px-2.5 py-1 rounded-lg bg-slate-100 dark:bg-slate-800">مدنية</button>
+              <button data-filter="memorized" class="mushaf-filter-btn px-2.5 py-1 rounded-lg bg-slate-100 dark:bg-slate-800">محفوظة</button>
+              <button data-filter="read" class="mushaf-filter-btn px-2.5 py-1 rounded-lg bg-slate-100 dark:bg-slate-800">مقروءة</button>
+            </div>
+          </div>
+          <div id="mushaf-surah-list" class="overflow-y-auto custom-scroll p-2 space-y-1 flex-1"></div>
+        </div>
+
+        <div class="lg:col-span-8 bg-white dark:bg-cardDark rounded-2xl border border-emerald-900/10 dark:border-white/10 shadow-sm flex flex-col min-h-[75vh]">
+          <div class="p-4 border-b border-slate-100 dark:border-slate-800 flex flex-wrap items-center justify-between gap-3">
+            <div class="flex items-center gap-3">
+              <div id="reader-surah-num" class="w-10 h-10 rounded-xl bg-emerald-800 text-amber-300 font-extrabold flex items-center justify-center text-sm">1</div>
+              <div>
+                <h2 id="reader-surah-title" class="text-xl font-extrabold text-emerald-900 dark:text-emerald-200">سورة الفاتحة</h2>
+                <p id="reader-surah-meta" class="text-xs text-slate-500 dark:text-slate-400">مكية • 7 آيات • الجزء 1</p>
+              </div>
+            </div>
+            <div class="flex flex-wrap items-center gap-1.5">
+              <button id="font-dec-btn" title="تصغير الخط" class="px-2.5 py-1.5 rounded-lg border border-slate-200 dark:border-slate-700 text-xs font-bold hover:bg-slate-50 dark:hover:bg-slate-800">أ-</button>
+              <button id="font-inc-btn" title="تكبير الخط" class="px-2.5 py-1.5 rounded-lg border border-slate-200 dark:border-slate-700 text-xs font-bold hover:bg-slate-50 dark:hover:bg-slate-800">أ+</button>
+              <button id="reader-mode-btn" class="px-3 py-1.5 rounded-lg border border-slate-200 dark:border-slate-700 text-xs font-bold hover:bg-slate-50 dark:hover:bg-slate-800">عرض آية بآية</button>
+              <button id="hide-ayahs-btn" class="px-3 py-1.5 rounded-lg border border-amber-400/50 bg-amber-50 dark:bg-amber-500/15 text-amber-800 dark:text-amber-300 text-xs font-bold hover:bg-amber-100 transition flex items-center gap-1">
+                <i data-lucide="eye-off" class="w-3.5 h-3.5"></i><span>اختبار الحفظ</span>
+              </button>
+            </div>
+          </div>
+
+          <!-- Action Bar -->
+          <div class="px-4 py-2.5 bg-emerald-50/70 dark:bg-emerald-950/40 border-b border-emerald-900/10 dark:border-white/10 flex flex-wrap items-center justify-between gap-2">
+            <div class="flex items-center gap-1.5 text-xs font-bold">
+              <span class="text-slate-600 dark:text-slate-300 ml-1">السورة:</span>
+              <button data-mem-state="none" class="reader-mem-btn px-2 py-1 rounded-lg border transition">غير محفوظة</button>
+              <button data-mem-state="learning" class="reader-mem-btn px-2 py-1 rounded-lg border transition">قيد الحفظ</button>
+              <button data-mem-state="memorized" class="reader-mem-btn px-2 py-1 rounded-lg border transition">محفوظة ✓</button>
+            </div>
+            <div class="flex flex-wrap items-center gap-1.5">
+              <button id="reader-bookmark-hadir-btn" class="px-2.5 py-1 rounded-lg bg-sky-100 dark:bg-sky-900/40 text-sky-800 dark:text-sky-200 text-xs font-bold">🔖 ختمة الحاضر</button>
+              <button id="reader-bookmark-ghaib-btn" class="px-2.5 py-1 rounded-lg bg-amber-100 dark:bg-amber-900/40 text-amber-800 dark:text-amber-200 text-xs font-bold">🧠 ختمة الغايب</button>
+              <button id="reader-mark-review-btn" class="px-2.5 py-1 rounded-lg bg-amber-500 hover:bg-amber-600 text-white text-xs font-bold">تمت المراجعة</button>
+              <button id="reader-mark-read-btn" class="px-2.5 py-1 rounded-lg bg-sky-600 hover:bg-sky-700 text-white text-xs font-bold">قرأتها على الحاضر</button>
+            </div>
+          </div>
+
+          <!-- Mushaf Text Canvas (Instant 0ms Offline) -->
+          <div id="reader-body" class="p-5 sm:p-8 flex-1 overflow-y-auto custom-scroll bg-[#FFFDF7] dark:bg-[#11201B]">
+            <div id="reader-basmalah" class="text-center quran-text text-2xl sm:text-3xl text-emerald-900 dark:text-amber-200 mb-6 pb-3 border-b border-amber-500/20">
+              بِسۡمِ ٱللَّهِ ٱلرَّحۡمَٰنِ ٱلرَّحِيمِ
+            </div>
+            <div id="reader-verses" class="quran-text text-2xl sm:text-3xl text-slate-900 dark:text-slate-100 text-justify"></div>
+          </div>
+
+          <div class="p-3.5 border-t border-slate-100 dark:border-slate-800 flex items-center justify-between gap-2">
+            <button id="reader-prev-btn" class="px-4 py-2 rounded-xl border border-slate-200 dark:border-slate-700 text-xs sm:text-sm font-bold hover:bg-slate-50 dark:hover:bg-slate-800 flex items-center gap-1.5"><i data-lucide="chevron-right" class="w-4 h-4"></i><span>السورة السابقة</span></button>
+            <span id="reader-source-badge" class="text-[11px] font-bold text-emerald-700 dark:text-emerald-400">✓ المصحف العثماني مدمج أوفلاين (بلا نت)</span>
+            <button id="reader-next-btn" class="px-4 py-2 rounded-xl bg-emerald-800 hover:bg-emerald-900 text-white text-xs sm:text-sm font-bold flex items-center gap-1.5"><span>السورة التالية</span><i data-lucide="chevron-left" class="w-4 h-4"></i></button>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== VIEW 3: DEDICATED KHATMAH SECTION ==================== -->
+    <section id="view-khatmah" class="view-section hidden space-y-6">
+      <div class="bg-white dark:bg-cardDark rounded-2xl p-5 border border-emerald-900/10 dark:border-white/10 shadow-sm">
+        <h2 class="text-xl font-extrabold text-emerald-900 dark:text-emerald-200 flex items-center gap-2"><i data-lucide="bookmark-check" class="w-6 h-6 text-amber-500"></i><span>قسم الختمة المستقل (علامة التوقف والمتابعة)</span></h2>
+        <p class="text-xs sm:text-sm text-slate-500 dark:text-slate-400 mt-1">مساران مستقلان عن القراءة اليومية: ختمة القراءة بالنظر (على الحاضر) وختمة الحافظ بالتسميع (على الغايب)، مع حفظ دقيق لعلامة التوقف بالسورة والآية.</p>
+      </div>
+
+      <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+        <div class="bg-white dark:bg-cardDark rounded-2xl p-6 border-2 border-sky-500/25 shadow-sm space-y-5">
+          <div class="flex items-start justify-between gap-3">
+            <div>
+              <span class="px-2.5 py-1 rounded-full bg-sky-100 dark:bg-sky-900/40 text-sky-800 dark:text-sky-300 text-xs font-extrabold">📖 ختمة على الحاضر (بالنظر)</span>
+              <h3 class="text-lg font-extrabold text-slate-900 dark:text-white mt-2" id="kh-hadir-title">سورة الفاتحة — الآية 1</h3>
+              <p class="text-xs text-slate-500 dark:text-slate-400" id="kh-hadir-meta">الجزء 1 • الختمات المنجزة: 0</p>
+            </div>
+            <div class="text-left">
+              <div class="text-2xl font-extrabold text-sky-600 dark:text-sky-400" id="kh-hadir-pct">0%</div>
+              <div class="text-[11px] text-slate-400" id="kh-hadir-ayah-count">1 / 6,236 آية</div>
+            </div>
+          </div>
+          <div class="w-full h-3 bg-slate-100 dark:bg-slate-800 rounded-full overflow-hidden"><div id="kh-hadir-bar" class="h-full bg-sky-600 rounded-full transition-all duration-500" style="width:0%"></div></div>
+          <div class="p-4 rounded-xl bg-sky-50/60 dark:bg-sky-950/25 border border-sky-200/70 dark:border-sky-800/40 space-y-3">
+            <div class="text-xs font-extrabold text-sky-900 dark:text-sky-200">تحديث علامة التوقف في ختمة الحاضر:</div>
+            <div class="grid grid-cols-3 gap-2">
+              <select id="kh-hadir-surah-sel" class="col-span-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 px-2.5 py-2 text-xs font-bold"></select>
+              <input id="kh-hadir-ayah-inp" type="number" min="1" value="1" class="rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 px-2.5 py-2 text-xs font-bold" />
+            </div>
+            <div class="flex flex-wrap gap-2">
+              <button id="kh-hadir-save-btn" class="flex-1 py-2 rounded-xl bg-sky-600 hover:bg-sky-700 text-white text-xs font-bold transition">🔖 حفظ علامة التوقف</button>
+              <button id="kh-hadir-open-btn" class="flex-1 py-2 rounded-xl bg-emerald-800 hover:bg-emerald-900 text-white text-xs font-bold transition">متابعة القراءة من هنا</button>
+            </div>
+          </div>
+          <button id="kh-hadir-finish-btn" class="w-full py-2.5 rounded-xl border border-sky-500/40 text-sky-700 dark:text-sky-300 text-xs font-extrabold hover:bg-sky-50 dark:hover:bg-sky-900/30 transition">🎉 تسجيل إتمام الختمة وبدء ختمة جديدة</button>
+        </div>
+
+        <div class="bg-white dark:bg-cardDark rounded-2xl p-6 border-2 border-amber-500/25 shadow-sm space-y-5">
+          <div class="flex items-start justify-between gap-3">
+            <div>
+              <span class="px-2.5 py-1 rounded-full bg-amber-100 dark:bg-amber-900/40 text-amber-800 dark:text-amber-300 text-xs font-extrabold">🧠 ختمة الحافظ على الغايب (عن ظهر قلب)</span>
+              <h3 class="text-lg font-extrabold text-slate-900 dark:text-white mt-2" id="kh-ghaib-title">سورة الفاتحة — الآية 1</h3>
+              <p class="text-xs text-slate-500 dark:text-slate-400" id="kh-ghaib-meta">الجزء 1 • ختمات الغايب المنجزة: 0</p>
+            </div>
+            <div class="text-left">
+              <div class="text-2xl font-extrabold text-amber-600 dark:text-amber-400" id="kh-ghaib-pct">0%</div>
+              <div class="text-[11px] text-slate-400" id="kh-ghaib-ayah-count">1 / 6,236 آية</div>
+            </div>
+          </div>
+          <div class="w-full h-3 bg-slate-100 dark:bg-slate-800 rounded-full overflow-hidden"><div id="kh-ghaib-bar" class="h-full bg-amber-500 rounded-full transition-all duration-500" style="width:0%"></div></div>
+          <div class="p-4 rounded-xl bg-amber-50/60 dark:bg-amber-950/25 border border-amber-200/70 dark:border-amber-800/40 space-y-3">
+            <div class="text-xs font-extrabold text-amber-900 dark:text-amber-200">تحديث علامة التوقف في ختمة الغايب:</div>
+            <div class="grid grid-cols-3 gap-2">
+              <select id="kh-ghaib-surah-sel" class="col-span-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 px-2.5 py-2 text-xs font-bold"></select>
+              <input id="kh-ghaib-ayah-inp" type="number" min="1" value="1" class="rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 px-2.5 py-2 text-xs font-bold" />
+            </div>
+            <div class="flex flex-wrap gap-2">
+              <button id="kh-ghaib-save-btn" class="flex-1 py-2 rounded-xl bg-amber-600 hover:bg-amber-700 text-white text-xs font-bold transition">🧠 حفظ علامة التوقف</button>
+              <button id="kh-ghaib-open-btn" class="flex-1 py-2 rounded-xl bg-emerald-800 hover:bg-emerald-900 text-white text-xs font-bold transition">متابعة التسميع (بإخفاء الآيات)</button>
+            </div>
+          </div>
+          <button id="kh-ghaib-finish-btn" class="w-full py-2.5 rounded-xl border border-amber-500/40 text-amber-700 dark:text-amber-300 text-xs font-extrabold hover:bg-amber-50 dark:hover:bg-amber-900/30 transition">🎉 تسجيل إتمام ختمة الغايب وبدء ختمة جديدة</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== VIEW 4: SURAH CATEGORIES (4 COMPLETE VIEWS) ==================== -->
+    <section id="view-categories" class="view-section hidden space-y-6">
+      <div class="bg-white dark:bg-cardDark rounded-2xl p-5 border border-emerald-900/10 dark:border-white/10 shadow-sm space-y-4">
+        <div>
+          <h2 class="text-xl font-extrabold text-emerald-900 dark:text-emerald-200">تقسيمات سور القرآن الكريم كاملة (114 / 114 سورة)</h2>
+          <p class="text-xs sm:text-sm text-slate-500 dark:text-slate-400 mt-1">أربعة تقسيمات كاملة تغطي كل سور المصحف الشريف دون استثناء: حسب أسماء السور، المجموعات الخاصة الكاملة (مع ربع يس)، أرباع القرآن الأربعة، والأجزاء الثلاثون.</p>
+        </div>
+        <div class="grid grid-cols-2 md:grid-cols-4 gap-2 bg-slate-100 dark:bg-slate-800 p-1.5 rounded-xl">
+          <button id="cat-mode-thematic" class="cat-mode-btn px-3 py-2 rounded-lg text-xs sm:text-sm font-bold transition">حسب أسماء السور (114)</button>
+          <button id="cat-mode-special" class="cat-mode-btn px-3 py-2 rounded-lg text-xs sm:text-sm font-bold transition">المجموعات الخاصة وربع يس (114)</button>
+          <button id="cat-mode-quarters" class="cat-mode-btn px-3 py-2 rounded-lg text-xs sm:text-sm font-bold transition">أرباع القرآن الأربعة (114)</button>
+          <button id="cat-mode-juzs" class="cat-mode-btn px-3 py-2 rounded-lg text-xs sm:text-sm font-bold transition">الأجزاء الثلاثون (1–30)</button>
+        </div>
+      </div>
+
+      <div id="categories-grid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4"></div>
+
+      <div id="category-detail-panel" class="hidden bg-white dark:bg-cardDark rounded-2xl p-5 border-2 border-emerald-600/30 shadow-md space-y-4">
+        <div class="flex flex-wrap items-center justify-between gap-3 pb-3 border-b border-slate-100 dark:border-slate-800">
+          <div>
+            <h3 id="cat-detail-title" class="text-lg font-extrabold text-emerald-900 dark:text-emerald-200"></h3>
+            <p id="cat-detail-desc" class="text-xs text-slate-500 dark:text-slate-400 mt-0.5"></p>
+          </div>
+          <div class="flex items-center gap-2">
+            <button id="cat-mark-all-mem" class="px-3 py-1.5 rounded-xl bg-emerald-700 hover:bg-emerald-800 text-white text-xs font-bold transition">تحديد كامل القسم كمحفوظ</button>
+            <button id="cat-close-detail" class="p-1.5 rounded-lg border border-slate-200 dark:border-slate-700 hover:bg-slate-100 dark:hover:bg-slate-800"><i data-lucide="x" class="w-4 h-4"></i></button>
+          </div>
+        </div>
+        <div id="cat-detail-surahs" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2.5"></div>
+      </div>
+    </section>
+
+    <!-- ==================== VIEW 5: MEMORIZATION SETUP (BY AYAHS, SURAHS, JUZS) ==================== -->
+    <section id="view-setup" class="view-section hidden space-y-6">
+      <div class="grid grid-cols-1 lg:grid-cols-3 gap-5">
+        <div class="bg-white dark:bg-cardDark rounded-2xl p-5 border border-emerald-900/10 dark:border-white/10 shadow-sm space-y-4">
+          <h2 class="text-lg font-extrabold text-emerald-900 dark:text-emerald-200 flex items-center gap-2"><i data-lucide="sliders-horizontal" class="w-5 h-5 text-amber-500"></i><span>إعداد نظام المراجعة اليومي</span></h2>
+
+          <div class="space-y-2">
+            <label class="block text-xs font-bold">طريقة حساب ورد المراجعة اليومي</label>
+            <select id="setup-review-mode-select" class="w-full rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-900 px-3 py-2 text-sm font-bold">
+              <option value="juz">حسب الأجزاء (نصف جزء / جزء / جزأين...)</option>
+              <option value="surahs">حسب السور المحفوظة (عدد سور يومياً)</option>
+              <option value="ayahs">حسب مقدار الآيات (من آية واحدة إلى 30+ آية)</option>
+              <option value="mixed">مختلط (أجزاء + سور + مقاطع آيات معاً)</option>
+            </select>
+          </div>
+
+          <div id="setup-pace-juz-box" class="space-y-1.5">
+            <label class="block text-xs font-bold">المقدار بالأجزاء:</label>
+            <select id="review-juz-pace-select" class="w-full rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-900 px-3 py-2 text-sm font-bold">
+              <option value="0.5">نصف جزء يومياً (حزب واحد)</option>
+              <option value="1" selected>جزء واحد يومياً</option>
+              <option value="2">جزءان يومياً</option>
+              <option value="3">ثلاثة أجزاء يومياً</option>
+              <option value="all">مراجعة كل محفوظي يومياً</option>
+            </select>
+          </div>
+
+          <div id="setup-pace-surahs-box" class="hidden space-y-1.5">
+            <label class="block text-xs font-bold">عدد السور يومياً:</label>
+            <select id="review-surahs-pace-select" class="w-full rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-900 px-3 py-2 text-sm font-bold">
+              <option value="1">سورة واحدة يومياً</option>
+              <option value="2">سورتان يومياً</option>
+              <option value="3" selected>3 سور يومياً</option>
+              <option value="5">5 سور يومياً</option>
+              <option value="10">10 سور يومياً</option>
+            </select>
+          </div>
+
+          <div id="setup-pace-ayahs-box" class="hidden space-y-1.5">
+            <label class="block text-xs font-bold">مقدار الآيات يومياً (من 1 إلى 30 آية فأكثر):</label>
+            <select id="review-ayahs-pace-select" class="w-full rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-900 px-3 py-2 text-sm font-bold"></select>
+          </div>
+
+          <!-- Add Ayah-Level Memorization Panel -->
+          <div class="pt-3 border-t border-slate-100 dark:border-slate-800 space-y-2.5">
+            <div class="text-xs font-extrabold text-emerald-900 dark:text-emerald-200">إضافة حفظ بالآيات (ولو آية واحدة):</div>
+            <select id="setup-mem-ayah-surah" class="w-full rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-900 px-2.5 py-2 text-xs font-bold"></select>
+            <div class="grid grid-cols-2 gap-2">
+              <input id="setup-mem-ayah-from" type="number" min="1" value="1" placeholder="من آية" class="rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-900 px-2.5 py-1.5 text-xs font-bold" />
+              <input id="setup-mem-ayah-to" type="number" min="1" value="1" placeholder="إلى آية" class="rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-900 px-2.5 py-1.5 text-xs font-bold" />
+            </div>
+            <button id="setup-mem-ayah-btn" class="w-full py-2 rounded-xl bg-emerald-700 hover:bg-emerald-800 text-white text-xs font-bold transition">+ حفظ هذه الآيات</button>
+          </div>
+
+          <div class="pt-2 border-t border-slate-100 dark:border-slate-800 space-y-2">
+            <p class="text-xs font-bold text-slate-600 dark:text-slate-300">اختيار سريع:</p>
+            <div class="grid grid-cols-2 gap-2 text-xs font-bold">
+              <button data-preset="juz30" class="preset-btn px-3 py-2 rounded-xl bg-emerald-50 dark:bg-emerald-900/30 text-emerald-800 dark:text-emerald-200">+ جزء عمّ (ج30)</button>
+              <button data-preset="juz29" class="preset-btn px-3 py-2 rounded-xl bg-emerald-50 dark:bg-emerald-900/30 text-emerald-800 dark:text-emerald-200">+ جزء تبارك (ج29)</button>
+              <button data-preset="yasin" class="preset-btn px-3 py-2 rounded-xl bg-amber-50 dark:bg-amber-900/30 text-amber-800 dark:text-amber-200">+ ربع يس (10 سور)</button>
+              <button data-preset="short" class="preset-btn px-3 py-2 rounded-xl bg-sky-50 dark:bg-sky-900/30 text-sky-800 dark:text-sky-200">+ قصار السور</button>
+              <button data-preset="all" class="preset-btn px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700">تحديد كامل المصحف</button>
+              <button data-preset="clear" class="preset-btn px-3 py-2 rounded-xl border border-rose-200 dark:border-rose-800 text-rose-600 dark:text-rose-400">مسح التحديد</button>
+            </div>
+          </div>
+
+          <div class="p-3.5 rounded-xl bg-emerald-900/5 dark:bg-emerald-500/10 text-xs space-y-1">
+            <div class="font-bold text-emerald-900 dark:text-emerald-200">ملخص محفوظاتك الحالية:</div>
+            <div id="setup-summary-text" class="text-slate-600 dark:text-slate-300">0 سورة محفوظة • 0 آية</div>
+          </div>
+        </div>
+
+        <div class="lg:col-span-2 bg-white dark:bg-cardDark rounded-2xl p-5 border border-emerald-900/10 dark:border-white/10 shadow-sm space-y-5">
+          <div class="space-y-2.5">
+            <h2 class="text-base font-extrabold text-emerald-900 dark:text-emerald-200">اختيار سريع بالأجزاء (1 إلى 30)</h2>
+            <div id="setup-juz-grid" class="grid grid-cols-5 sm:grid-cols-6 md:grid-cols-10 gap-1.5"></div>
+          </div>
+
+          <div class="pt-4 border-t border-slate-100 dark:border-slate-800 space-y-3">
+            <div class="flex flex-wrap items-center justify-between gap-3">
+              <div>
+                <h2 class="text-base font-extrabold text-emerald-900 dark:text-emerald-200">أو حدّد السور فردياً (114 سورة)</h2>
+                <p class="text-xs text-slate-500 dark:text-slate-400">تظهر أيضاً السور المحفوظ منها آيات جزئية (مثل 1/286 آية)</p>
+              </div>
+              <input id="setup-search" type="text" placeholder="بحث عن سورة..." class="px-3 py-1.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-900 text-xs sm:text-sm w-48" />
+            </div>
+            <div id="setup-surah-grid" class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-2 max-h-[48vh] overflow-y-auto custom-scroll p-1"></div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== VIEW 6: ANALYTICS & CHARTS ==================== -->
+    <section id="view-analytics" class="view-section hidden space-y-6">
+      <div class="flex flex-wrap items-center justify-between gap-3 bg-white dark:bg-cardDark rounded-2xl p-5 border border-emerald-900/10 dark:border-white/10 shadow-sm">
+        <div>
+          <h2 class="text-xl font-extrabold text-emerald-900 dark:text-emerald-200">التقدم البياني الشامل</h2>
+          <p class="text-xs sm:text-sm text-slate-500 dark:text-slate-400">متابعة مرئية دقيقة للحفظ (بالسور والآيات بما فيها الآيات المفردة)، المراجعة، والقراءة على الحاضر</p>
+        </div>
+        <div class="flex flex-wrap items-center gap-2">
+          <button id="export-backup-btn" class="px-3 py-1.5 rounded-xl border border-slate-200 dark:border-slate-700 text-xs font-bold hover:bg-slate-50 dark:hover:bg-slate-800 flex items-center gap-1.5"><i data-lucide="download" class="w-3.5 h-3.5"></i><span>تصدير بياناتي</span></button>
+          <label class="px-3 py-1.5 rounded-xl border border-slate-200 dark:border-slate-700 text-xs font-bold hover:bg-slate-50 dark:hover:bg-slate-800 flex items-center gap-1.5 cursor-pointer">
+            <i data-lucide="upload" class="w-3.5 h-3.5"></i><span>استيراد نسخة</span>
+            <input id="import-backup-input" type="file" accept=".json" class="hidden" />
+          </label>
+          <button id="reset-khatmah-btn" class="px-3 py-1.5 rounded-xl bg-sky-50 dark:bg-sky-900/30 text-sky-700 dark:text-sky-300 text-xs font-bold hover:bg-sky-100 transition">تصفير القراءة على الحاضر</button>
+        </div>
+      </div>
+
+      <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+        <div class="bg-white dark:bg-cardDark rounded-2xl p-5 border border-emerald-900/10 dark:border-white/10 shadow-sm">
+          <div class="flex items-center justify-between mb-3">
+            <h3 class="font-extrabold text-sm sm:text-base text-emerald-900 dark:text-emerald-200 flex items-center gap-2"><i data-lucide="book-check" class="w-4 h-4 text-emerald-600"></i><span>حفظ السور (من 114 سورة)</span></h3>
+            <span id="chart-mem-surahs-badge" class="text-xs font-bold px-2.5 py-1 rounded-full bg-emerald-100 dark:bg-emerald-900/40 text-emerald-800 dark:text-emerald-300">0 / 114</span>
+          </div>
+          <div class="relative h-64"><canvas id="chart-memorization-surahs"></canvas></div>
+        </div>
+
+        <div class="bg-white dark:bg-cardDark rounded-2xl p-5 border border-emerald-900/10 dark:border-white/10 shadow-sm">
+          <div class="flex items-center justify-between mb-3">
+            <h3 class="font-extrabold text-sm sm:text-base text-emerald-900 dark:text-emerald-200 flex items-center gap-2"><i data-lucide="award" class="w-4 h-4 text-teal-600"></i><span>حفظ الآيات (من 6,236 آية)</span></h3>
+            <span id="chart-mem-badge" class="text-xs font-bold px-2.5 py-1 rounded-full bg-teal-100 dark:bg-teal-900/40 text-teal-800 dark:text-teal-300">0%</span>
+          </div>
+          <div class="relative h-64"><canvas id="chart-memorization"></canvas></div>
+        </div>
+
+        <div class="bg-white dark:bg-cardDark rounded-2xl p-5 border border-emerald-900/10 dark:border-white/10 shadow-sm">
+          <div class="flex items-center justify-between mb-3">
+            <h3 class="font-extrabold text-sm sm:text-base text-emerald-900 dark:text-emerald-200 flex items-center gap-2"><i data-lucide="book-open-check" class="w-4 h-4 text-sky-600"></i><span>القراءة على الحاضر (بالسور)</span></h3>
+            <span id="chart-read-badge" class="text-xs font-bold px-2.5 py-1 rounded-full bg-sky-100 dark:bg-sky-900/40 text-sky-800 dark:text-sky-300">0 / 114</span>
+          </div>
+          <div class="relative h-64"><canvas id="chart-reading"></canvas></div>
+        </div>
+      </div>
+
+      <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+        <div class="bg-white dark:bg-cardDark rounded-2xl p-5 border border-emerald-900/10 dark:border-white/10 shadow-sm">
+          <h3 class="font-extrabold text-emerald-900 dark:text-emerald-200 flex items-center gap-2 mb-3"><i data-lucide="activity" class="w-4 h-4 text-amber-500"></i><span>نشاط المراجعة والقراءة (آخر 7 أيام — بالآيات)</span></h3>
+          <div class="relative h-72"><canvas id="chart-activity"></canvas></div>
+        </div>
+
+        <div class="bg-white dark:bg-cardDark rounded-2xl p-5 border border-emerald-900/10 dark:border-white/10 shadow-sm">
+          <h3 class="font-extrabold text-emerald-900 dark:text-emerald-200 flex items-center gap-2 mb-3"><i data-lucide="layers" class="w-4 h-4 text-indigo-500"></i><span>نسبة حفظ السور داخل التقسيمات (%)</span></h3>
+          <div class="relative h-72"><canvas id="chart-categories"></canvas></div>
+        </div>
+      </div>
+    </section>
+
+  </main>
+
+  <script>
+    // =========================================================================
+    // 1. COMPLETE VERIFIED QURAN METADATA (114 SURAHS, 6,236 AYAHS — 100% OFFLINE)
+    // =========================================================================
+    const TOTAL_AYAHS = 6236;
+    const FREEZE_COST_GEMS = 500;
+    const MAX_FREEZES = 2;
+
+    const SURAHS = [
+      [1,"الفاتحة",7,"مكية",1],[2,"البقرة",286,"مدنية",1],[3,"آل عمران",200,"مدنية",3],
+      [4,"النساء",176,"مدنية",4],[5,"المائدة",120,"مدنية",6],[6,"الأنعام",165,"مكية",7],
+      [7,"الأعراف",206,"مكية",8],[8,"الأنفال",75,"مدنية",9],[9,"التوبة",129,"مدنية",10],
+      [10,"يونس",109,"مكية",11],[11,"هود",123,"مكية",11],[12,"يوسف",111,"مكية",12],
+      [13,"الرعد",43,"مدنية",13],[14,"إبراهيم",52,"مكية",13],[15,"الحجر",99,"مكية",14],
+      [16,"النحل",128,"مكية",14],[17,"الإسراء",111,"مكية",15],[18,"الكهف",110,"مكية",15],
+      [19,"مريم",98,"مكية",16],[20,"طه",135,"مكية",16],[21,"الأنبياء",112,"مكية",17],
+      [22,"الحج",78,"مدنية",17],[23,"المؤمنون",118,"مكية",18],[24,"النور",64,"مدنية",18],
+      [25,"الفرقان",77,"مكية",18],[26,"الشعراء",227,"مكية",19],[27,"النمل",93,"مكية",19],
+      [28,"القصص",88,"مكية",20],[29,"العنكبوت",69,"مكية",20],[30,"الروم",60,"مكية",21],
+      [31,"لقمان",34,"مكية",21],[32,"السجدة",30,"مكية",21],[33,"الأحزاب",73,"مدنية",21],
+      [34,"سبأ",54,"مكية",22],[35,"فاطر",45,"مكية",22],[36,"يس",83,"مكية",22],
+      [37,"الصافات",182,"مكية",23],[38,"ص",88,"مكية",23],[39,"الزمر",75,"مكية",23],
+      [40,"غافر",85,"مكية",24],[41,"فصلت",54,"مكية",24],[42,"الشورى",53,"مكية",25],
+      [43,"الزخرف",89,"مكية",25],[44,"الدخان",59,"مكية",25],[45,"الجاثية",37,"مكية",25],
+      [46,"الأحقاف",35,"مكية",26],[47,"محمد",38,"مدنية",26],[48,"الفتح",29,"مدنية",26],
+      [49,"الحجرات",18,"مدنية",26],[50,"ق",45,"مكية",26],[51,"الذاريات",60,"مكية",26],
+      [52,"الطور",49,"مكية",27],[53,"النجم",62,"مكية",27],[54,"القمر",55,"مكية",27],
+      [55,"الرحمن",78,"مدنية",27],[56,"الواقعة",96,"مكية",27],[57,"الحديد",29,"مدنية",27],
+      [58,"المجادلة",22,"مدنية",28],[59,"الحشر",24,"مدنية",28],[60,"الممتحنة",13,"مدنية",28],
+      [61,"الصف",14,"مدنية",28],[62,"الجمعة",11,"مدنية",28],[63,"المنافقون",11,"مدنية",28],
+      [64,"التغابن",18,"مدنية",28],[65,"الطلاق",12,"مدنية",28],[66,"التحريم",12,"مدنية",28],
+      [67,"الملك",30,"مكية",29],[68,"القلم",52,"مكية",29],[69,"الحاقة",52,"مكية",29],
+      [70,"المعارج",44,"مكية",29],[71,"نوح",28,"مكية",29],[72,"الجن",28,"مكية",29],
+      [73,"المزمل",20,"مكية",29],[74,"المدثر",56,"مكية",29],[75,"القيامة",40,"مكية",29],
+      [76,"الإنسان",31,"مدنية",29],[77,"المرسلات",50,"مكية",29],[78,"النبأ",40,"مكية",30],
+      [79,"النازعات",46,"مكية",30],[80,"عبس",42,"مكية",30],[81,"التكوير",29,"مكية",30],
+      [82,"الانفطار",19,"مكية",30],[83,"المطففين",36,"مكية",30],[84,"الانشقاق",25,"مكية",30],
+      [85,"البروج",22,"مكية",30],[86,"الطارق",17,"مكية",30],[87,"الأعلى",19,"مكية",30],
+      [88,"الغاشية",26,"مكية",30],[89,"الفجر",30,"مكية",30],[90,"البلد",20,"مكية",30],
+      [91,"الشمس",15,"مكية",30],[92,"الليل",21,"مكية",30],[93,"الضحى",11,"مكية",30],
+      [94,"الشرح",8,"مكية",30],[95,"التين",8,"مكية",30],[96,"العلق",19,"مكية",30],
+      [97,"القدر",5,"مكية",30],[98,"البينة",8,"مدنية",30],[99,"الزلزلة",8,"مدنية",30],
+      [100,"العاديات",11,"مكية",30],[101,"القارعة",11,"مكية",30],[102,"التكاثر",8,"مكية",30],
+      [103,"العصر",3,"مكية",30],[104,"الهمزة",9,"مكية",30],[105,"الفيل",5,"مكية",30],
+      [106,"قريش",4,"مكية",30],[107,"الماعون",7,"مكية",30],[108,"الكوثر",3,"مكية",30],
+      [109,"الكافرون",6,"مكية",30],[110,"النصر",3,"مدنية",30],[111,"المسد",5,"مكية",30],
+      [112,"الإخلاص",4,"مكية",30],[113,"الفلق",5,"مكية",30],[114,"الناس",6,"مكية",30]
+    ].map(([id, name, ayahs, type, juz]) => ({ id, name, ayahs, type, juz }));
+
+    const SURAH_MAP = Object.fromEntries(SURAHS.map(s => [s.id, s]));
+    const SURAH_START_GLOBAL_AYAH = {};
+    let _acc = 0;
+    SURAHS.forEach(s => { SURAH_START_GLOBAL_AYAH[s.id] = _acc; _acc += s.ayahs; });
+
+    function getGlobalAyahIndex(surahId, ayahNum) {
+      const s = SURAH_MAP[surahId] || SURAH_MAP[1];
+      return SURAH_START_GLOBAL_AYAH[s.id] + Math.max(1, Math.min(s.ayahs, Number(ayahNum) || 1));
+    }
+
+    const JUZ_NAMES = {
+      1: 'الجزء 1 (الم)', 2: 'الجزء 2 (سيقول)', 3: 'الجزء 3 (تلك الرسل)', 4: 'الجزء 4 (لن تنالوا)', 5: 'الجزء 5 (والمحصنات)',
+      6: 'الجزء 6 (لا يحب الله)', 7: 'الجزء 7 (وإذا سمعوا)', 8: 'الجزء 8 (ولو أننا)', 9: 'الجزء 9 (قال الملأ)', 10: 'الجزء 10 (واعلموا)',
+      11: 'الجزء 11 (يعتذرون)', 12: 'الجزء 12 (وما من دابة)', 13: 'الجزء 13 (وما أبرئ)', 14: 'الجزء 14 (ربما)', 15: 'الجزء 15 (سبحان الذي)',
+      16: 'الجزء 16 (قال ألم)', 17: 'الجزء 17 (اقترب)', 18: 'الجزء 18 (قد أفلح)', 19: 'الجزء 19 (وقال الذين)', 20: 'الجزء 20 (أمن خلق)',
+      21: 'الجزء 21 (اتل ما أوحي)', 22: 'الجزء 22 (ومن يقنت)', 23: 'الجزء 23 (وما لي)', 24: 'الجزء 24 (فمن أظلم)', 25: 'الجزء 25 (إليه يرد)',
+      26: 'الجزء 26 (حم)', 27: 'الجزء 27 (قال فما خطبكم)', 28: 'الجزء 28 (قد سمع)', 29: 'الجزء 29 (تبارك)', 30: 'الجزء 30 (عمّ)'
+    };
+
+    function getSurahsInJuz(juzNum) {
+      const direct = SURAHS.filter(s => s.juz === juzNum).map(s => s.id);
+      if (direct.length > 0) return direct;
+      if (juzNum === 2) return [2];
+      if (juzNum === 5) return [4];
+      return [];
+    }
+
+    // 4 COMPLETE SURAH CATEGORY SYSTEMS (114/114 EACH)
+    const THEMATIC_CATEGORIES = [
+      { id: 'insects', title: 'سور بأسماء الحشرات', icon: '🐝', desc: 'السور التي سُمّيت بأسماء حشرات ومخلوقات دقيقة.', surahs: [16, 27, 29] },
+      { id: 'animals', title: 'سور بأسماء الحيوانات والأنعام', icon: '🐪', desc: 'السور المسمّاة بالحيوانات والأنعام والخيل.', surahs: [2, 6, 100, 105] },
+      { id: 'prophets', title: 'سور بأسماء الأنبياء والرسل', icon: '🕌', desc: 'السور التي تحمل أسماء الأنبياء عليهم السلام وسورة الأنبياء.', surahs: [10, 11, 12, 14, 21, 47, 71] },
+      { id: 'cosmos_time', title: 'الكواكب والظواهر الكونية والزمان', icon: '✨', desc: 'سور النجوم والكواكب والأوقات والظواهر الكونية.', surahs: [13, 24, 44, 53, 54, 57, 85, 86, 89, 91, 92, 93, 103, 113] },
+      { id: 'muqattaat', title: 'سور الحروف المقطّعة', icon: '📜', desc: 'السور التي سُمّيت بالحروف النورانية المقطعة.', surahs: [20, 36, 38, 50] },
+      { id: 'hereafter', title: 'يوم القيامة وأحوال الآخرة', icon: '⚖️', desc: 'السور المسمّاة بأهوال القيامة وأحداث الساعة.', surahs: [56, 59, 64, 69, 70, 75, 78, 79, 81, 82, 84, 88, 99, 101] },
+      { id: 'peoples', title: 'الأشخاص والأقوام والأمم', icon: '👥', desc: 'السور التي تحمل أسماء أشخاص أو فئات أو قبائل وأمم.', surahs: [3, 4, 19, 23, 26, 30, 31, 33, 34, 58, 60, 63, 72, 83, 106, 109, 114] },
+      { id: 'worship_laws', title: 'العبادات والأحكام والاجتماع', icon: '🕋', desc: 'السور المسمّاة بشعائر العبادات والأحكام الشرعية.', surahs: [5, 8, 9, 22, 32, 42, 48, 49, 62, 65, 66] },
+      { id: 'places_nature', title: 'الأماكن والبقاع والطبيعة', icon: '⛰️', desc: 'السور المسمّاة ببقاع ومواضع وثمرات وأنهار.', surahs: [7, 15, 18, 46, 52, 90, 95, 108] },
+      { id: 'divine_names', title: 'أسماء الله وصفاته والقرآن', icon: '🌟', desc: 'السور المسمّاة بأسماء الله الحسنى أو صفات القرآن.', surahs: [1, 17, 25, 35, 40, 55, 67, 87, 112] },
+      { id: 'objects_symbols', title: 'الأشياء والرموز والصفات المادية', icon: '🖋️', desc: 'السور التي سُمّيت بأشياء ورموز كالقلم والزخرف والعلق والماعون.', surahs: [37, 43, 61, 68, 96, 107, 111] },
+      { id: 'stories_admonitions', title: 'المواعظ والقصص وأحوال النفس', icon: '💡', desc: 'سور القصص والزمر والمواعظ وأحوال الإنسان.', surahs: [28, 39, 41, 45, 51, 73, 74, 76, 77, 80, 94, 97, 98, 102, 104, 110] }
+    ];
+
+    const SPECIAL_COLLECTIONS = [
+      { id: 'quarter_yasin', title: 'ربع يس (السور المنجيات المختارة)', icon: '⭐', desc: 'الكهف، السجدة، يس، فصلت، الدخان، الرحمن، الواقعة، الحشر، الملك، الإنسان (10 سور).', surahs: [18, 32, 36, 41, 44, 55, 56, 59, 67, 76] },
+      { id: 'sab_tiwal', title: 'السبع الطوال وفاتحة الكتاب', icon: '🏛️', desc: 'الفاتحة والسبع الطوال من البقرة حتى التوبة.', surahs: [1, 2, 3, 4, 5, 6, 7, 8, 9] },
+      { id: 'miun', title: 'المِئُون (ذات 100 آية فأكثر)', icon: '📜', desc: 'السور التي تلي الطوال وتقارب أو تزيد على مائة آية.', surahs: [10, 11, 12, 16, 17, 18, 20, 21, 23, 26, 37] },
+      { id: 'mathani', title: 'المثاني (من الرعد حتى الحجرات)', icon: '🌿', desc: 'السور المتوسطة التي تلي المئين وتسبق المفصّل.', surahs: [13, 14, 15, 19, 22, 24, 25, 27, 28, 29, 30, 31, 32, 33, 34, 35, 36, 38, 39, 40, 41, 42, 43, 44, 45, 46, 47, 48, 49] },
+      { id: 'hawamim', title: 'الحواميم السبع', icon: '✨', desc: 'السور السبع المتتالية المفتتحة بـ (حم).', surahs: [40, 41, 42, 43, 44, 45, 46] },
+      { id: 'musabbihat', title: 'المسبّحات السبع', icon: '📿', desc: 'السور المفتتحة بتسبيح الله تعالى.', surahs: [17, 57, 59, 61, 62, 64, 87] },
+      { id: 'tiwal_mufassal', title: 'طوال المفصّل (ق – المرسلات)', icon: '📖', desc: 'من سورة ق (50) حتى المرسلات (77) — 28 سورة.', surahs: Array.from({ length: 77 - 50 + 1 }, (_, i) => 50 + i) },
+      { id: 'awsat_mufassal', title: 'أوساط المفصّل (النبأ – الليل)', icon: '🌙', desc: 'من سورة النبأ (78) حتى الليل (92) — 15 سورة.', surahs: Array.from({ length: 92 - 78 + 1 }, (_, i) => 78 + i) },
+      { id: 'qisar_mufassal', title: 'قصار المفصّل (الضحى – الناس)', icon: '☀️', desc: 'من سورة الضحى (93) حتى الناس (114) — 22 سورة.', surahs: Array.from({ length: 114 - 93 + 1 }, (_, i) => 93 + i) }
+    ];
+
+    const QUARTER_CATEGORIES = [
+      { id: 'quarter_1', title: 'الربع الأول (الفاتحة – الأنعام)', icon: '1️⃣', desc: 'من سورة الفاتحة (1) إلى الأنعام (6) — 6 سور.', surahs: [1, 2, 3, 4, 5, 6] },
+      { id: 'quarter_2', title: 'الربع الثاني (الأعراف – الكهف)', icon: '2️⃣', desc: 'من سورة الأعراف (7) إلى الكهف (18) — 12 سورة.', surahs: Array.from({ length: 18 - 7 + 1 }, (_, i) => 7 + i) },
+      { id: 'quarter_3', title: 'الربع الثالث (مريم – فاطر)', icon: '3️⃣', desc: 'من سورة مريم (19) إلى فاطر (35) — 17 سورة.', surahs: Array.from({ length: 35 - 19 + 1 }, (_, i) => 19 + i) },
+      { id: 'quarter_4', title: 'الربع الرابع (يس – الناس)', icon: '4️⃣', desc: 'من سورة يس (36) حتى الناس (114) — 79 سورة.', surahs: Array.from({ length: 114 - 36 + 1 }, (_, i) => 36 + i) }
+    ];
+
+    const JUZ_CATEGORIES = Array.from({ length: 30 }, (_, idx) => {
+      const j = idx + 1;
+      return { id: `juz_cat_${j}`, title: JUZ_NAMES[j], icon: '📗', desc: `سور ${JUZ_NAMES[j]} في المصحف الشريف.`, surahs: getSurahsInJuz(j) };
+    });
+
+    // =========================================================================
+    // 2. STATE MANAGEMENT (100% LOCAL STORAGE, ZERO INTERNET NEEDED)
+    // =========================================================================
+    const STORAGE_KEY = 'noor_quran_offline_v4';
+
+    function formatDateKey(dateObj) {
+      return `${dateObj.getFullYear()}-${String(dateObj.getMonth() + 1).padStart(2, '0')}-${String(dateObj.getDate()).padStart(2, '0')}`;
+    }
+
+    function addDays(dateStr, delta) {
+      const [y, m, d] = dateStr.split('-').map(Number);
+      const dt = new Date(y, m - 1, d);
+      dt.setDate(dt.getDate() + delta);
+      return formatDateKey(dt);
+    }
+
+    function getDefaultState() {
+      const today = formatDateKey(new Date());
+      return {
+        currentDate: today,
+        theme: 'light',
+        memorization: {},            // surahId -> 'memorized' | 'learning'
+        memorizedAyahs: {},          // surahId -> [1, 2, 3, ...] (individual memorized ayahs!)
+        mastery: {},
+        lastReviewed: {},
+        readSurahs: {},
+        lastReadSurah: 1,
+        reviewMode: 'ayahs',         // 'juz' | 'surahs' | 'ayahs' | 'mixed'
+        reviewPaceJuz: '1',
+        reviewPaceSurahs: 3,
+        reviewPaceAyahs: 5,          // Supports 1, 2, 3, ... 30, 40, 50, 75, 100, 150!
+        juzRotationOffset: 0,
+        ayahCursor: 0,               // Rotates through memorized ayahs day by day
+        dailyPlan: { date: today, juzs: [], items: [], isCustom: false },
+        khatmah: {
+          hadir: { surahId: 1, ayah: 1, completed: 0 },
+          ghaib: { surahId: 1, ayah: 1, completed: 0 },
+        },
+        streak: { current: 0, best: 0, freezes: 2, gems: 0, xp: 0, dayLog: {}, lastCheckedDate: today, initialStreakSet: false },
+        lastBackupAt: '',
+        reminder: { enabled: false, time: '20:00', lastFiredDate: '' },
+        activityLog: {},
+        totalReviewsCount: 0,
+      };
+    }
+
+    function loadState() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY) || localStorage.getItem('noor_quran_app_v3') || localStorage.getItem('noor_quran_app_v2');
+        if (!raw) return getDefaultState();
+        const parsed = JSON.parse(raw);
+        const def = getDefaultState();
+        const merged = {
+          ...def,
+          ...parsed,
+          memorizedAyahs: parsed.memorizedAyahs || {},
+          streak: { ...def.streak, ...(parsed.streak || {}) },
+          dailyPlan: { ...def.dailyPlan, ...(parsed.dailyPlan || {}) },
+          reminder: { ...def.reminder, ...(parsed.reminder || {}) },
+          khatmah: {
+            hadir: { ...def.khatmah.hadir, ...((parsed.khatmah && parsed.khatmah.hadir) || {}) },
+            ghaib: { ...def.khatmah.ghaib, ...((parsed.khatmah && parsed.khatmah.ghaib) || {}) },
+          },
+        };
+        merged.streak.freezes = Math.min(MAX_FREEZES, Math.max(0, Number(merged.streak.freezes) || 0));
+        merged.streak.gems = Math.max(0, Number(merged.streak.gems) || 0);
+        return merged;
+      } catch (e) { return getDefaultState(); }
+    }
+
+    function syncAndroidWidget() {
+      try {
+        if (window.AndroidBridge && typeof window.AndroidBridge.syncWidgetData === 'function') {
+          const doneToday = !!(state.streak && state.streak.dayLog && state.streak.dayLog[state.currentDate] === 'active');
+          window.AndroidBridge.syncWidgetData(
+            Number(state.streak.current) || 0,
+            Number(state.streak.freezes) || 0,
+            doneToday,
+            state.currentDate || getTodayISO()
+          );
+        }
+      } catch (e) {}
+    }
+
+    function saveState() {
+      try { localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); } catch (e) {}
+      syncAndroidWidget();
+    }
+
+    let state = loadState();
+    let activeTab = 'dashboard';
+    let currentSurahId = state.lastReadSurah || 1;
+    let mushafFilter = 'all';
+    let readerFontSize = 28;
+    let readerVerseByVerse = false;
+    let readerHideMode = false;
+    let categoryMode = 'thematic';
+    let selectedCategoryId = null;
+    let charts = {};
+
+    // =========================================================================
+    // 3. AYAH-LEVEL MEMORIZATION HELPERS
+    // =========================================================================
+    function addMemorizedAyahRange(surahId, fromAyah, toAyah) {
+      const s = SURAH_MAP[surahId];
+      if (!s) return 0;
+      const a1 = Math.max(1, Math.min(s.ayahs, Number(fromAyah) || 1));
+      const a2 = Math.max(a1, Math.min(s.ayahs, Number(toAyah) || a1));
+
+      if (state.memorization[surahId] === 'memorized') return a2 - a1 + 1;
+
+      const set = new Set(state.memorizedAyahs[surahId] || []);
+      for (let i = a1; i <= a2; i++) set.add(i);
+      const arr = Array.from(set).sort((x, y) => x - y);
+
+      if (arr.length >= s.ayahs) {
+        state.memorization[surahId] = 'memorized';
+        delete state.memorizedAyahs[surahId];
+      } else {
+        state.memorizedAyahs[surahId] = arr;
+        state.memorization[surahId] = 'learning';
+      }
+      return a2 - a1 + 1;
+    }
+
+    function toggleSingleMemorizedAyah(surahId, ayahNum) {
+      const s = SURAH_MAP[surahId];
+      if (!s) return false;
+      let set;
+      if (state.memorization[surahId] === 'memorized') {
+        set = new Set(Array.from({ length: s.ayahs }, (_, i) => i + 1));
+      } else {
+        set = new Set(state.memorizedAyahs[surahId] || []);
+      }
+
+      let added = false;
+      if (set.has(ayahNum)) {
+        set.delete(ayahNum);
+      } else {
+        set.add(ayahNum);
+        added = true;
+      }
+
+      if (set.size >= s.ayahs) {
+        state.memorization[surahId] = 'memorized';
+        delete state.memorizedAyahs[surahId];
+      } else if (set.size > 0) {
+        state.memorizedAyahs[surahId] = Array.from(set).sort((x, y) => x - y);
+        state.memorization[surahId] = 'learning';
+      } else {
+        delete state.memorizedAyahs[surahId];
+        delete state.memorization[surahId];
+      }
+      return added;
+    }
+
+    function isAyahMemorized(surahId, ayahNum) {
+      if (state.memorization[surahId] === 'memorized') return true;
+      const arr = state.memorizedAyahs[surahId];
+      return Array.isArray(arr) && arr.includes(ayahNum);
+    }
+
+    function getMemorizedCountForSurah(surahId) {
+      if (state.memorization[surahId] === 'memorized') return SURAH_MAP[surahId].ayahs;
+      const arr = state.memorizedAyahs[surahId];
+      return Array.isArray(arr) ? arr.length : 0;
+    }
+
+    // Returns all memorized ayah segments across the entire Quran (supports even 1 single memorized ayah!)
+    function getAllMemorizedAyahSegments() {
+      const segs = [];
+      SURAHS.forEach(s => {
+        if (state.memorization[s.id] === 'memorized') {
+          segs.push({ surahId: s.id, juz: s.juz, from: 1, to: s.ayahs });
+        } else if (Array.isArray(state.memorizedAyahs[s.id]) && state.memorizedAyahs[s.id].length > 0) {
+          const arr = [...state.memorizedAyahs[s.id]].sort((a, b) => a - b);
+          let start = arr[0], prev = arr[0];
+          for (let i = 1; i < arr.length; i++) {
+            if (arr[i] === prev + 1) { prev = arr[i]; }
+            else { segs.push({ surahId: s.id, juz: s.juz, from: start, to: prev }); start = arr[i]; prev = arr[i]; }
+          }
+          segs.push({ surahId: s.id, juz: s.juz, from: start, to: prev });
+        }
+      });
+      return segs;
+    }
+
+    // =========================================================================
+    // 4. OFFLINE STREAK ENGINE & 4-MODE DAILY REVIEW (SUPPORTS 1 TO 30+ AYAHS)
+    // =========================================================================
+    function syncCalendarAndStreak(targetDateStr) {
+      const prevDate = state.streak.lastCheckedDate || targetDateStr;
+      if (targetDateStr > prevDate) {
+        let cursor = prevDate;
+        while (cursor < targetDateStr) {
+          const status = state.streak.dayLog[cursor];
+          if (status !== 'active' && status !== 'frozen') {
+            if (state.streak.current > 0 && state.streak.freezes > 0) {
+              state.streak.freezes = Math.max(0, state.streak.freezes - 1);
+              state.streak.dayLog[cursor] = 'frozen';
+              showToast(`❄️ تم تفعيل التجميد الحماسي تلقائياً (أوفلاين) ليوم ${cursor} (المتبقي: ${state.streak.freezes} ❄️)`, 'info');
+            } else {
+              state.streak.dayLog[cursor] = 'missed';
+              if (state.streak.current > 0) {
+                state.streak.current = 0;
+                showToast('انقطعت السلسلة لعدم وجود تجميد حماسي. ابدأ سلسلة جديدة اليوم!', 'warn');
+              }
+            }
+          }
+          cursor = addDays(cursor, 1);
+        }
+        state.streak.lastCheckedDate = targetDateStr;
+        state.currentDate = targetDateStr;
+        state.juzRotationOffset = (state.juzRotationOffset || 0) + 1;
+        state.ayahCursor = (state.ayahCursor || 0) + (Number(state.reviewPaceAyahs) || 5);
+      }
+      if (state.dailyPlan.date !== state.currentDate) generateDailyReviewPlan();
+      saveState();
+    }
+
+    function recordDailyActivity(type, ayahsCount) {
+      const today = state.currentDate;
+      if (!state.activityLog[today]) state.activityLog[today] = { reviewAyahs: 0, readAyahs: 0, reviewsCount: 0 };
+      if (type === 'review') {
+        state.activityLog[today].reviewAyahs += ayahsCount;
+        state.activityLog[today].reviewsCount += 1;
+        state.totalReviewsCount += 1;
+      } else if (type === 'read') {
+        state.activityLog[today].readAyahs += ayahsCount;
+      }
+
+      const alreadyActive = state.streak.dayLog[today] === 'active';
+      if (!alreadyActive) {
+        state.streak.dayLog[today] = 'active';
+        state.streak.current += 1;
+        if (state.streak.current > state.streak.best) state.streak.best = state.streak.current;
+        state.streak.xp += 20;
+
+        // Earn Gems automatically offline from streak commitment
+        let earnedGems = 25;
+        let bonusMsg = '';
+        if (state.streak.current === 3) {
+          earnedGems += 50;
+          bonusMsg = ' + مكافأة 3 أيام (+50 💎)';
+        }
+        if (state.streak.current % 7 === 0) {
+          earnedGems += 150;
+          bonusMsg += ` + مكافأة ${state.streak.current} أيام (+150 💎)`;
+        }
+        if (state.streak.current % 30 === 0) {
+          earnedGems += 500;
+          bonusMsg += ' + مكافأة الشهر (+500 💎)';
+        }
+        state.streak.gems = (Number(state.streak.gems) || 0) + earnedGems;
+        showToast(`🔥 اشتعلت حماسة اليوم (${state.streak.current} يوم)! كسبت +${earnedGems} 💎${bonusMsg}`, 'success');
+      } else {
+        state.streak.xp += 10;
+      }
+      saveState();
+    }
+
+    function getMemorizedByJuz() {
+      const map = {};
+      SURAHS.forEach(s => {
+        if (state.memorization[s.id] === 'memorized') {
+          if (!map[s.juz]) map[s.juz] = [];
+          map[s.juz].push(s);
+        }
+      });
+      return Object.keys(map).map(Number).sort((a, b) => b - a).map(juz => ({ juz, surahs: map[juz] }));
+    }
+
+    function getRankedMemorizedSurahs() {
+      return SURAHS.filter(s => state.memorization[s.id] === 'memorized')
+        .map(s => ({ ...s, last: state.lastReviewed[s.id] || '2000-01-01', weakBoost: (state.mastery[s.id] === 'weak' ? 0 : (state.mastery[s.id] === 'good' ? 1 : 2)) }))
+        .sort((a, b) => a.last.localeCompare(b.last) || a.weakBoost - b.weakBoost || b.id - a.id);
+    }
+
+    function generateDailyReviewPlan() {
+      const today = state.currentDate;
+      const mode = state.reviewMode || 'ayahs';
+      const groups = getMemorizedByJuz();
+      const memSurahs = getRankedMemorizedSurahs();
+      const memSegments = getAllMemorizedAyahSegments();
+
+      if (memSegments.length === 0) {
+        state.dailyPlan = { date: today, juzs: [], items: [], isCustom: false };
+        saveState();
+        return;
+      }
+
+      const items = [];
+      const juzs = [];
+
+      if (mode === 'ayahs') {
+        // Build flat list of all memorized (surahId, ayahNum) so even 1 single memorized ayah works!
+        const allPairs = [];
+        memSegments.forEach(seg => {
+          for (let a = seg.from; a <= seg.to; a++) allPairs.push({ surahId: seg.surahId, juz: seg.juz, ayah: a });
+        });
+        const want = Math.max(1, Number(state.reviewPaceAyahs) || 5);
+        const startIdx = (state.ayahCursor || 0) % allPairs.length;
+        const picked = [];
+        const takeCount = Math.min(want, allPairs.length);
+        for (let k = 0; k < takeCount; k++) {
+          picked.push(allPairs[(startIdx + k) % allPairs.length]);
+        }
+        // Group consecutive ayahs of the same surah into clean ranges!
+        let cur = null;
+        picked.forEach(p => {
+          if (cur && cur.surahId === p.surahId && p.ayah === cur.toAyah + 1) {
+            cur.toAyah = p.ayah;
+          } else {
+            if (cur) items.push(cur);
+            cur = { type: 'range', surahId: p.surahId, juz: p.juz, fromAyah: p.ayah, toAyah: p.ayah, done: false };
+            if (!juzs.includes(p.juz)) juzs.push(p.juz);
+          }
+        });
+        if (cur) items.push(cur);
+      } else if (mode === 'juz' || mode === 'mixed') {
+        if (groups.length === 0) {
+          // Fall back to memorized partial ayah segments
+          memSegments.slice(0, 3).forEach(seg => {
+            items.push({ type: 'range', surahId: seg.surahId, juz: seg.juz, fromAyah: seg.from, toAyah: seg.to, done: false });
+          });
+        } else {
+          const pace = state.reviewPaceJuz || '1';
+          let pickedGroups = [];
+          if (pace === 'all') {
+            pickedGroups = groups;
+          } else {
+            const paceNum = Number(pace) || 1;
+            const ranked = groups.map(g => {
+              const oldest = g.surahs.reduce((minD, s) => {
+                const d = state.lastReviewed[s.id] || '2000-01-01';
+                return d < minD ? d : minD;
+              }, '9999-12-31');
+              return { ...g, oldest };
+            }).sort((a, b) => a.oldest.localeCompare(b.oldest) || b.juz - a.juz);
+
+            if (paceNum < 1) {
+              const top = ranked[0];
+              const halfCount = Math.max(1, Math.ceil(top.surahs.length / 2));
+              const slice = ((state.juzRotationOffset || 0) % 2 === 0) ? top.surahs.slice(0, halfCount) : top.surahs.slice(halfCount);
+              pickedGroups = [{ juz: top.juz, surahs: slice.length ? slice : top.surahs }];
+            } else {
+              pickedGroups = ranked.slice(0, Math.min(ranked.length, Math.round(paceNum)));
+            }
+          }
+          pickedGroups.forEach(g => {
+            juzs.push(g.juz);
+            g.surahs.forEach(s => items.push({ type: 'surah', surahId: s.id, juz: g.juz, done: false }));
+          });
+        }
+      } else if (mode === 'surahs') {
+        if (memSurahs.length === 0) {
+          memSegments.slice(0, 3).forEach(seg => items.push({ type: 'range', surahId: seg.surahId, juz: seg.juz, fromAyah: seg.from, toAyah: seg.to, done: false }));
+        } else {
+          const cnt = Math.min(memSurahs.length, Number(state.reviewPaceSurahs) || 3);
+          memSurahs.slice(0, cnt).forEach(s => {
+            if (!juzs.includes(s.juz)) juzs.push(s.juz);
+            items.push({ type: 'surah', surahId: s.id, juz: s.juz, done: false });
+          });
+        }
+      }
+
+      state.dailyPlan = { date: today, juzs, items, isCustom: false };
+      saveState();
+    }
+
+    // =========================================================================
+    // 5. DAILY REMINDERS (100% OFFLINE LOCAL + NATIVE ANDROID BRIDGE)
+    // =========================================================================
+    function playSoftChime() {
+      try {
+        const AudioCtx = window.AudioContext || window.webkitAudioContext;
+        if (!AudioCtx) return;
+        const ctx = new AudioCtx();
+        const osc = ctx.createOscillator();
+        const gain = ctx.createGain();
+        osc.type = 'sine';
+        osc.frequency.setValueAtTime(587.33, ctx.currentTime);
+        osc.frequency.exponentialRampToValueAtTime(880, ctx.currentTime + 0.18);
+        gain.gain.setValueAtTime(0.12, ctx.currentTime);
+        gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + 0.55);
+        osc.connect(gain); gain.connect(ctx.destination);
+        osc.start(); osc.stop(ctx.currentTime + 0.55);
+      } catch (e) {}
+    }
+
+    function triggerReminderNotification(isTest = false) {
+      const st = computeStats();
+      const pendingCount = st.planItems.filter(i => !i.done).length;
+      const msg = pendingCount > 0
+        ? `لديك اليوم ${pendingCount} عنصر في ورد المراجعة — لا تنسَ إشعال حماسة اليوم 🔥`
+        : 'حان وقت وردك القرآني اليومي (مراجعة أو ختمة) للحفاظ على سلسلتك 🔥';
+
+      document.getElementById('reminder-banner-msg').textContent = msg;
+      document.getElementById('reminder-banner').classList.remove('hidden');
+      playSoftChime();
+
+      try {
+        if ('Notification' in window && Notification.permission === 'granted') {
+          new Notification('نور القرآن — تذكير الورد اليومي 🔔', { body: msg });
+        }
+      } catch (e) {}
+
+      try {
+        if (window.AndroidBridge && typeof window.AndroidBridge.showNotification === 'function') {
+          window.AndroidBridge.showNotification('نور القرآن — تذكير الورد اليومي', msg);
+        }
+      } catch (e) {}
+
+      if (isTest) showToast('🔔 تم إرسال إشعار التذكير التجريبي بنجاح!', 'info');
+    }
+
+    function checkScheduledReminder() {
+      if (!state.reminder.enabled) return;
+      const now = new Date();
+      const nowStr = `${String(now.getHours()).padStart(2, '0')}:${String(now.getMinutes()).padStart(2, '0')}`;
+      const todayKey = formatDateKey(now);
+      if (nowStr === state.reminder.time && state.reminder.lastFiredDate !== todayKey) {
+        if (state.streak.dayLog[state.currentDate] !== 'active') {
+          state.reminder.lastFiredDate = todayKey;
+          saveState();
+          triggerReminderNotification(false);
+        }
+      }
+    }
+    setInterval(checkScheduledReminder, 30000);
+
+    const realToday = formatDateKey(new Date());
+    if (realToday > state.currentDate) syncCalendarAndStreak(realToday);
+    else if (state.dailyPlan.date !== state.currentDate) generateDailyReviewPlan();
+
+    // =========================================================================
+    // 6. TOAST & 100% OFFLINE QURAN TEXT READER
+    // =========================================================================
+    function showToast(message, type = 'success') {
+      const container = document.getElementById('toast-container');
+      const el = document.createElement('div');
+      const colors = {
+        success: 'bg-emerald-800 text-white border-emerald-600',
+        info: 'bg-sky-700 text-white border-sky-500',
+        warn: 'bg-amber-600 text-white border-amber-400',
+      };
+      el.className = `pointer-events-auto px-4 py-3 rounded-xl shadow-lg border text-xs sm:text-sm font-bold transition-all duration-300 ${colors[type] || colors.success}`;
+      el.textContent = message;
+      container.appendChild(el);
+      setTimeout(() => {
+        el.style.opacity = '0'; el.style.transform = 'translateY(8px)';
+        setTimeout(() => el.remove(), 300);
+      }, 3400);
+    }
+
+    function getOfflineVerses(surahId) {
+      const raw = (window.QURAN_FULL_TEXT && window.QURAN_FULL_TEXT[String(surahId)]) || [];
+      return raw.map((text, idx) => ({ id: idx + 1, text }));
+    }
+
+    function toArabicDigits(num) {
+      return String(num).replace(/\d/g, d => '٠١٢٣٤٥٦٧٨٩'[d]);
+    }
+
+    // =========================================================================
+    // 7. POPULATE SELECTS (INCLUDING 1..30 AYAHS!)
+    // =========================================================================
+    function populateSurahSelect(selectEl) {
+      if (!selectEl || selectEl.options.length > 0) return;
+      SURAHS.forEach(s => {
+        const opt = document.createElement('option');
+        opt.value = s.id;
+        opt.textContent = `${s.id}. سورة ${s.name} (${s.ayahs} آية)`;
+        selectEl.appendChild(opt);
+      });
+    }
+
+    function populateAyahPaceSelect(selectEl) {
+      if (!selectEl || selectEl.options.length > 0) return;
+      const counts = [];
+      for (let i = 1; i <= 30; i++) counts.push(i);
+      [40, 50, 75, 100, 150].forEach(n => counts.push(n));
+      counts.forEach(n => {
+        const opt = document.createElement('option');
+        opt.value = n;
+        if (n === 1) opt.textContent = '1 آية واحدة يومياً';
+        else if (n === 2) opt.textContent = '2 آيتان يومياً';
+        else if (n >= 3 && n <= 10) opt.textContent = `${n} آيات يومياً`;
+        else opt.textContent = `${n} آية يومياً`;
+        selectEl.appendChild(opt);
+      });
+    }
+
+    // =========================================================================
+    // 8. CORE UI RENDERING
+    // =========================================================================
+    function applyTheme() { document.documentElement.classList.toggle('dark', state.theme === 'dark'); }
+
+    function switchTab(tabName) {
+      activeTab = tabName;
+      document.querySelectorAll('.view-section').forEach(sec => sec.classList.add('hidden'));
+      const target = document.getElementById(`view-${tabName}`);
+      if (target) target.classList.remove('hidden');
+
+      document.querySelectorAll('.nav-btn').forEach(btn => {
+        const isActive = btn.dataset.tab === tabName;
+        btn.classList.toggle('bg-emerald-800', isActive);
+        btn.classList.toggle('text-white', isActive);
+        btn.classList.toggle('shadow-sm', isActive);
+        btn.classList.toggle('text-slate-600', !isActive);
+        btn.classList.toggle('dark:text-slate-300', !isActive);
+      });
+      document.getElementById('mobile-nav').classList.add('hidden');
+
+      if (tabName === 'dashboard') renderDashboard();
+      if (tabName === 'mushaf') { renderMushafList(); openSurahInReader(currentSurahId); }
+      if (tabName === 'khatmah') renderKhatmahView();
+      if (tabName === 'categories') renderCategories();
+      if (tabName === 'setup') renderSetupView();
+      if (tabName === 'analytics') renderAnalytics();
+      if (window.lucide) lucide.createIcons();
+    }
+
+    function computeStats() {
+      let memSurahs = 0, memAyahs = 0, learnSurahs = 0, learnAyahs = 0;
+      let readSurahs = 0, readAyahs = 0;
+      for (const s of SURAHS) {
+        const m = state.memorization[s.id];
+        if (m === 'memorized') {
+          memSurahs++; memAyahs += s.ayahs;
+        } else {
+          const partialCount = getMemorizedCountForSurah(s.id);
+          if (partialCount > 0) {
+            memAyahs += partialCount;
+            learnSurahs++;
+            learnAyahs += (s.ayahs - partialCount);
+          } else if (m === 'learning') {
+            learnSurahs++;
+            learnAyahs += s.ayahs;
+          }
+        }
+        if (state.readSurahs[s.id]) { readSurahs++; readAyahs += s.ayahs; }
+      }
+      const planItems = state.dailyPlan.items || [];
+      const planDone = planItems.filter(i => i.done).length;
+      const planPct = planItems.length ? Math.round((planDone / planItems.length) * 100) : 0;
+      const todayAct = state.activityLog[state.currentDate] || { reviewAyahs: 0, readAyahs: 0, reviewsCount: 0 };
+
+      return {
+        memSurahs, memAyahs,
+        memSurahPct: Math.round((memSurahs / 114) * 1000) / 10,
+        memPct: Math.round((memAyahs / TOTAL_AYAHS) * 1000) / 10,
+        learnSurahs, learnAyahs,
+        readSurahs, readAyahs,
+        readSurahPct: Math.round((readSurahs / 114) * 1000) / 10,
+        readPct: Math.round((readAyahs / TOTAL_AYAHS) * 1000) / 10,
+        planItems, planDone, planPct,
+        todayAct,
+      };
+    }
+
+    function renderHeaderStats() {
+      document.getElementById('hdr-streak-count').textContent = state.streak.current;
+      document.getElementById('hdr-freeze-count').textContent = `${state.streak.freezes}/${MAX_FREEZES}`;
+      const hdrGems = document.getElementById('hdr-gems-count');
+      if (hdrGems) hdrGems.textContent = state.streak.gems || 0;
+      document.getElementById('hdr-bell-dot').classList.toggle('hidden', !state.reminder.enabled);
+    }
+
+    function renderDashboard() {
+      renderHeaderStats();
+      const st = computeStats();
+
+      document.getElementById('today-date-label').textContent = `تاريخ اليوم: ${state.currentDate}`;
+      document.getElementById('dash-streak-count').textContent = state.streak.current;
+      document.getElementById('dash-best-streak').textContent = state.streak.best;
+      document.getElementById('dash-xp').textContent = state.streak.xp;
+      document.getElementById('dash-freeze-count').textContent = state.streak.freezes;
+
+      const gems = Number(state.streak.gems) || 0;
+      const dashGemsEl = document.getElementById('dash-gems-count');
+      if (dashGemsEl) dashGemsEl.textContent = gems;
+      const shopGemsEl = document.getElementById('shop-gems-balance');
+      if (shopGemsEl) shopGemsEl.textContent = gems;
+      const shopFreezesEl = document.getElementById('shop-freezes-count');
+      if (shopFreezesEl) shopFreezesEl.textContent = state.streak.freezes;
+      const buyBtn = document.getElementById('buy-freeze-btn');
+      if (buyBtn) {
+        const isFull = state.streak.freezes >= MAX_FREEZES;
+        buyBtn.disabled = isFull || gems < FREEZE_COST_GEMS;
+        buyBtn.innerHTML = isFull ? '<span>الرصيد مكتمل (2/2 ❄️) — الحد الأقصى تجميدان</span>' : '<span>شراء تجميد حماسة ❄️</span><span class="px-2 py-0.5 rounded-lg bg-black/20">500 💎</span>';
+      }
+
+      const daysToward7 = state.streak.current % 7;
+      const daysLeft7 = 7 - daysToward7;
+      const nextFreezeBadge = document.getElementById('next-freeze-badge');
+      const freezeProgText = document.getElementById('freeze-progress-text');
+      nextFreezeBadge.textContent = `${daysToward7}/7 لمكافأة +150 💎`;
+      freezeProgText.textContent = state.streak.freezes >= MAX_FREEZES ? 'رصيد التجميدات مكتمل (2/2 ❄️) — الحد الأقصى 2 فقط' : `يمكنك تعويض التجميد من المتجر بـ 500 💎 (الأقصى ${MAX_FREEZES})`;
+      const shopMile = document.getElementById('shop-next-milestone');
+      if (shopMile) {
+        const gemsNeeded = Math.max(0, FREEZE_COST_GEMS - gems);
+        if (state.streak.freezes >= MAX_FREEZES) {
+          shopMile.textContent = `❄️ رصيد التجميدات مكتمل (2/2) • جمّع الجواهر لاستخدامها عند الحاجة (مكافأة +150 💎 بعد ${daysLeft7} أيام)`;
+        } else {
+          shopMile.textContent = gemsNeeded === 0
+            ? '🎉 رصيدك يكفي الآن لشراء تجميد حماسة (الحد الأقصى 2/2)!'
+            : `متبقٍ ${gemsNeeded} 💎 لشراء تجميد حماسة • ومكافأة +150 💎 بعد ${daysLeft7} أيام التزام`;
+        }
+      }
+      renderStreakCalendar();
+
+      const todayStatus = state.streak.dayLog[state.currentDate];
+      const statusPill = document.getElementById('streak-status-pill');
+      if (todayStatus === 'active') {
+        statusPill.textContent = '✅ أحسنت! تم إنجاز متابعة اليوم واشتعلت الحماسة 🔥';
+        statusPill.className = 'px-3 py-1 rounded-full bg-orange-500/30 border border-orange-300/50 text-orange-100 text-xs font-bold';
+      } else {
+        statusPill.textContent = 'أنجز مراجعة (ولو آية) أو قراءة اليوم لإشعال الحماسة 🔥';
+        statusPill.className = 'px-3 py-1 rounded-full bg-white/15 text-xs font-bold';
+      }
+
+      const strip = document.getElementById('week-strip');
+      strip.innerHTML = '';
+      const dayNames = ['أحد', 'إثنين', 'ثلاثاء', 'أربعاء', 'خميس', 'جمعة', 'سبت'];
+      for (let offset = -6; offset <= 0; offset++) {
+        const dKey = addDays(state.currentDate, offset);
+        const [y, m, d] = dKey.split('-').map(Number);
+        const dow = dayNames[new Date(y, m - 1, d).getDay()];
+        const logStatus = state.streak.dayLog[dKey];
+        let icon = '⚪', bg = 'bg-white/10 text-white/60 border-white/10', label = 'لم يُنجز';
+        if (logStatus === 'active') { icon = '🔥'; bg = 'bg-orange-500/35 text-orange-100 border-orange-300/60'; label = 'منجز'; }
+        else if (logStatus === 'frozen') { icon = '❄️'; bg = 'bg-sky-500/35 text-sky-100 border-sky-300/60'; label = 'تجميد'; }
+        else if (offset === 0) { icon = '⏳'; bg = 'bg-amber-400/20 text-amber-100 border-amber-300/50'; label = 'اليوم'; }
+        const cell = document.createElement('div');
+        cell.className = `rounded-xl border p-1.5 text-center ${bg}`;
+        cell.innerHTML = `<div class="text-[10px] font-bold opacity-85">${dow}</div><div class="text-lg leading-tight my-0.5">${icon}</div><div class="text-[9px] font-bold">${label}</div>`;
+        strip.appendChild(cell);
+      }
+
+      // KPIs
+      document.getElementById('kpi-mem-pct').textContent = `${st.memPct}%`;
+      document.getElementById('kpi-mem-bar').style.width = `${Math.min(100, st.memPct)}%`;
+      document.getElementById('kpi-mem-surahs').textContent = `${st.memSurahs} / 114 سورة كاملة`;
+      document.getElementById('kpi-mem-ayahs').textContent = `${st.memAyahs.toLocaleString('ar-EG')} / 6,236 آية`;
+
+      document.getElementById('kpi-rev-pct').textContent = `${st.planPct}%`;
+      document.getElementById('kpi-rev-bar').style.width = `${st.planPct}%`;
+      document.getElementById('kpi-rev-status').textContent = `${st.planDone} / ${st.planItems.length} عنصر اليوم`;
+      document.getElementById('kpi-rev-total').textContent = `إجمالي المراجعات: ${state.totalReviewsCount}`;
+
+      document.getElementById('kpi-read-pct').textContent = `${st.readSurahPct}%`;
+      document.getElementById('kpi-read-bar').style.width = `${Math.min(100, st.readSurahPct)}%`;
+      document.getElementById('kpi-read-surahs').textContent = `${st.readSurahs} / 114 سورة مقروءة`;
+      document.getElementById('kpi-read-today').textContent = `اليوم: ${st.todayAct.readAyahs} آية`;
+
+      // Khatmah Mini Summary
+      const hPos = state.khatmah.hadir;
+      const gPos = state.khatmah.ghaib;
+      const hPct = Math.round((getGlobalAyahIndex(hPos.surahId, hPos.ayah) / TOTAL_AYAHS) * 1000) / 10;
+      const gPct = Math.round((getGlobalAyahIndex(gPos.surahId, gPos.ayah) / TOTAL_AYAHS) * 1000) / 10;
+      document.getElementById('dash-kh-hadir-pos').textContent = `${SURAH_MAP[hPos.surahId].name} — آية ${hPos.ayah}`;
+      document.getElementById('dash-kh-hadir-pct').textContent = `التقدم: ${hPct}% • الختمات: ${hPos.completed}`;
+      document.getElementById('dash-kh-ghaib-pos').textContent = `${SURAH_MAP[gPos.surahId].name} — آية ${gPos.ayah}`;
+      document.getElementById('dash-kh-ghaib-pct').textContent = `التقدم: ${gPct}% • الختمات: ${gPos.completed}`;
+
+      // One-time Initial Streak Setter UI
+      const initBox = document.getElementById('init-streak-box');
+      if (initBox) {
+        if (state.streak.initialStreakSet) {
+          initBox.innerHTML = `<span class="px-2.5 py-1 rounded-lg bg-white/10 border border-white/15 text-emerald-100/90 font-bold">✓ تم تحديد بداية الحماسة (لمرة واحدة فقط)</span>`;
+        } else {
+          initBox.innerHTML = `
+            <div class="flex items-center gap-1.5 bg-white/10 border border-white/20 rounded-lg px-2 py-1">
+              <span class="text-amber-200 font-bold">بداية الحماسة (مرة واحدة):</span>
+              <input id="init-streak-input" type="number" min="1" max="9999" placeholder="مثلاً 15" class="w-20 px-2 py-0.5 rounded bg-white text-slate-900 font-bold text-xs outline-none" />
+              <button id="init-streak-save-btn" class="px-2.5 py-0.5 rounded bg-amber-500 hover:bg-amber-600 text-white font-bold text-xs transition">تثبيت</button>
+            </div>`;
+          const saveInitBtn = initBox.querySelector('#init-streak-save-btn');
+          if (saveInitBtn) {
+            saveInitBtn.addEventListener('click', () => {
+              const inp = initBox.querySelector('#init-streak-input');
+              const val = Math.floor(Number(inp && inp.value));
+              if (!val || val < 1 || val > 9999) {
+                showToast('أدخل رقماً صحيحاً لأيام الحماسة (من 1 فأكثر)', 'warn');
+                return;
+              }
+              if (!confirm(`هل أنت متأكد من تعيين بداية الحماسة على ${val} يوماً؟ لا يمكن تعديل هذا الخيار مرة أخرى بعد الحفظ.`)) return;
+              state.streak.current = val;
+              if (val > (state.streak.best || 0)) state.streak.best = val;
+              state.streak.initialStreakSet = true;
+              state.streak.lastCheckedDate = state.currentDate;
+              saveState();
+              renderDashboard();
+              showToast(`🔥 تم تثبيت بداية الحماسة على ${val} يوماً بنجاح!`, 'success');
+            });
+          }
+        }
+      }
+
+      // Google Drive backup status label
+      const gdStatus = document.getElementById('gdrive-backup-status');
+      if (gdStatus) {
+        gdStatus.textContent = state.lastBackupAt
+          ? `آخر نسخة محفوظة: ${state.lastBackupAt} — بياناتك محمية ويمكنك استعادتها في أي وقت.`
+          : 'احفظ نسخة من حماستك ومحفوظك في حسابك على Google Drive حتى لا تضيع عند حذف التطبيق أو تغيير الجهاز.';
+      }
+
+      // Reminder Card Sync
+      document.getElementById('reminder-enabled-toggle').checked = !!state.reminder.enabled;
+      document.getElementById('reminder-status-text').textContent = state.reminder.enabled ? 'مفعّل' : 'متوقف';
+      document.getElementById('reminder-time-input').value = state.reminder.time || '20:00';
+      document.getElementById('reminder-perm-hint').textContent = state.reminder.enabled ? `تذكير يومي مفعّل الساعة ${state.reminder.time} (بدون نت)` : 'التذكير اليومي متوقف حالياً.';
+
+      // Review Mode Pills & Ayah Pace Bar
+      document.querySelectorAll('.rev-mode-btn').forEach(btn => {
+        const active = btn.dataset.revMode === (state.reviewMode || 'ayahs');
+        btn.className = `rev-mode-btn flex-1 min-w-[85px] py-2 px-2 rounded-lg transition ${active ? 'bg-emerald-800 text-white shadow-sm' : 'text-slate-600 dark:text-slate-300'}`;
+      });
+      const ayahBar = document.getElementById('dash-ayah-pace-bar');
+      ayahBar.classList.toggle('hidden', state.reviewMode !== 'ayahs');
+      populateAyahPaceSelect(document.getElementById('dash-ayah-pace-select'));
+      document.getElementById('dash-ayah-pace-select').value = String(state.reviewPaceAyahs || 5);
+
+      populateSurahSelect(document.getElementById('quick-read-surah'));
+      populateSurahSelect(document.getElementById('dash-mem-surah'));
+      populateSurahSelect(document.getElementById('manual-add-surah-select'));
+      populateSurahSelect(document.getElementById('manual-range-surah'));
+      document.getElementById('quick-read-surah').value = currentSurahId;
+
+      renderManualEditorWidgets();
+      renderDailyReviewItems(st);
+    }
+
+    function renderManualEditorWidgets() {
+      const picker = document.getElementById('manual-juz-picker');
+      picker.innerHTML = '';
+      const groups = getMemorizedByJuz();
+      if (groups.length === 0) {
+        picker.innerHTML = '<span class="text-xs text-slate-500">حدّد أجزاء محفوظة من تبويب "ما أحفظه"، أو أضف أي سورة أو آية مباشرة بالأسفل.</span>';
+      } else {
+        const activeJuzs = new Set(state.dailyPlan.juzs || []);
+        groups.forEach(g => {
+          const isSelected = activeJuzs.has(g.juz);
+          const chip = document.createElement('button');
+          chip.className = `px-2.5 py-1 rounded-xl text-xs font-bold border transition ${isSelected ? 'bg-emerald-700 text-white border-emerald-700' : 'bg-white dark:bg-slate-800 border-slate-200 dark:border-slate-700'}`;
+          chip.textContent = `${JUZ_NAMES[g.juz]} (${g.surahs.length})`;
+          chip.addEventListener('click', () => {
+            if (isSelected) {
+              state.dailyPlan.juzs = (state.dailyPlan.juzs || []).filter(j => j !== g.juz);
+              state.dailyPlan.items = (state.dailyPlan.items || []).filter(i => !(i.type === 'surah' && i.juz === g.juz));
+            } else {
+              if (!state.dailyPlan.juzs.includes(g.juz)) state.dailyPlan.juzs.push(g.juz);
+              g.surahs.forEach(s => {
+                if (!state.dailyPlan.items.some(i => i.type === 'surah' && i.surahId === s.id)) {
+                  state.dailyPlan.items.push({ type: 'surah', surahId: s.id, juz: g.juz, done: false });
+                }
+              });
+            }
+            state.dailyPlan.isCustom = true;
+            saveState(); renderDashboard();
+          });
+          picker.appendChild(chip);
+        });
+      }
+    }
+
+    function renderDailyReviewItems(st) {
+      const revBox = document.getElementById('daily-review-container');
+      revBox.innerHTML = '';
+
+      if (st.memAyahs === 0 && (state.dailyPlan.items || []).length === 0) {
+        revBox.innerHTML = `
+          <div class="rounded-2xl border-2 border-dashed border-emerald-700/25 p-6 text-center space-y-3 bg-emerald-50/40 dark:bg-emerald-950/20">
+            <div class="text-3xl">📖</div>
+            <h3 class="font-extrabold text-emerald-900 dark:text-emerald-200">أضف ما تحفظه (ولو آية واحدة فقط!) ليولّد لك التطبيق ورد المراجعة اليومي</h3>
+            <div class="flex flex-wrap items-center justify-center gap-2 pt-1">
+              <button data-quick-preset="juz30" class="quick-preset-btn px-3.5 py-2 rounded-xl bg-emerald-700 hover:bg-emerald-800 text-white text-xs font-bold transition">أحفظ جزء عمّ (ج30)</button>
+              <button data-quick-preset="yasin" class="quick-preset-btn px-3.5 py-2 rounded-xl bg-amber-600 hover:bg-amber-700 text-white text-xs font-bold transition">أحفظ ربع يس (10 سور)</button>
+              <button id="empty-open-setup" class="px-3.5 py-2 rounded-xl border border-emerald-700 text-emerald-800 dark:text-emerald-300 text-xs font-bold hover:bg-emerald-50 dark:hover:bg-emerald-900/30 transition">تحديد السور والآيات</button>
+            </div>
+          </div>`;
+        revBox.querySelectorAll('.quick-preset-btn').forEach(btn => btn.addEventListener('click', () => applyMemorizationPreset(btn.dataset.quickPreset)));
+        const manualBtn = document.getElementById('empty-open-setup');
+        if (manualBtn) manualBtn.addEventListener('click', () => switchTab('setup'));
+        return;
+      }
+
+      const modeLabels = {
+        juz: `وضع الأجزاء (${state.reviewPaceJuz === 'all' ? 'كل محفوظك' : state.reviewPaceJuz + ' جزء يومياً'})`,
+        surahs: `وضع السور المعيّنة (${state.reviewPaceSurahs} سور يومياً)`,
+        ayahs: `وضع الآيات (${state.reviewPaceAyahs} آية يومياً من محفوظك)`,
+        mixed: 'الوضع المختلط (أجزاء + سور + مقاطع آيات)',
+      };
+      document.getElementById('daily-plan-subtitle').textContent = state.dailyPlan.isCustom
+        ? 'ورد مخصّص يدوياً لليوم — يمكنك الإضافة أو الحذف بحرية'
+        : `النظام النشط: ${modeLabels[state.reviewMode || 'ayahs']}`;
+
+      const planItems = state.dailyPlan.items || [];
+      if (planItems.length > 0) {
+        const allDone = planItems.every(it => it.done);
+        const doneCount = planItems.filter(it => it.done).length;
+        const juzGroupsMap = {};
+        planItems.forEach(it => {
+          const s = SURAH_MAP[it.surahId];
+          const j = it.juz || (s ? s.juz : null);
+          if (!j) return;
+          if (!juzGroupsMap[j]) juzGroupsMap[j] = [];
+          juzGroupsMap[j].push(it);
+        });
+        const juzKeys = Object.keys(juzGroupsMap).map(Number).sort((a, b) => a - b);
+
+        const quickBar = document.createElement('div');
+        quickBar.className = 'p-3 rounded-xl bg-emerald-50/80 dark:bg-emerald-950/35 border border-emerald-700/20 flex flex-wrap items-center justify-between gap-2 mb-2';
+        let juzBtnsHtml = '';
+        juzKeys.forEach(jNum => {
+          const jItems = juzGroupsMap[jNum];
+          const jAllDone = jItems.every(x => x.done);
+          const jDoneCnt = jItems.filter(x => x.done).length;
+          juzBtnsHtml += `<button data-complete-juz="${jNum}" class="complete-juz-btn px-2.5 py-1.5 rounded-lg text-xs font-extrabold transition flex items-center gap-1 ${
+            jAllDone
+              ? 'bg-emerald-600 text-white shadow-sm'
+              : 'bg-white dark:bg-slate-800 border border-emerald-600/40 text-emerald-800 dark:text-emerald-200 hover:bg-emerald-100 dark:hover:bg-emerald-900/40'
+          }">${jAllDone ? '✓ تم الجزء ' + jNum : 'مراجعة الجزء ' + jNum + ' كاملاً'} <span class="opacity-75">(${jDoneCnt}/${jItems.length})</span></button>`;
+        });
+
+        quickBar.innerHTML = `
+          <div class="flex flex-wrap items-center gap-1.5">
+            <button id="complete-all-review-btn" class="px-3 py-1.5 rounded-lg text-xs font-extrabold transition flex items-center gap-1.5 ${
+              allDone
+                ? 'bg-emerald-700 text-white shadow-sm'
+                : 'bg-amber-500 hover:bg-amber-600 text-white shadow-sm'
+            }">
+              <span>${allDone ? '✓ تم مراجعة الورد كاملاً (' + doneCount + '/' + planItems.length + ')' : '✓ مراجعة الكل دفعة واحدة (' + doneCount + '/' + planItems.length + ')'}</span>
+            </button>
+            ${juzBtnsHtml}
+          </div>`;
+        revBox.appendChild(quickBar);
+
+        const completeAllBtn = quickBar.querySelector('#complete-all-review-btn');
+        if (completeAllBtn) {
+          completeAllBtn.addEventListener('click', () => {
+            const targetDone = !planItems.every(it => it.done);
+            let addedAyahs = 0;
+            planItems.forEach(it => {
+              if (it.done !== targetDone) {
+                it.done = targetDone;
+                if (targetDone) {
+                  state.lastReviewed[it.surahId] = state.currentDate;
+                  addedAyahs += it.type === 'range' ? Math.max(1, it.toAyah - it.fromAyah + 1) : (SURAH_MAP[it.surahId]?.ayahs || 0);
+                }
+              }
+            });
+            if (targetDone && addedAyahs > 0) {
+              recordDailyActivity('review', addedAyahs);
+              showToast('🎉 ما شاء الله! تم تحديد كامل ورد المراجعة اليومي كمُراجع', 'success');
+            } else if (!targetDone) {
+              showToast('تم إلغاء تحديد عناصر الورد اليومي', 'info');
+            }
+            saveState(); renderDashboard();
+          });
+        }
+
+        quickBar.querySelectorAll('.complete-juz-btn').forEach(btn => {
+          btn.addEventListener('click', () => {
+            const jNum = Number(btn.dataset.completeJuz);
+            const jItems = juzGroupsMap[jNum] || [];
+            const targetDone = !jItems.every(it => it.done);
+            let addedAyahs = 0;
+            jItems.forEach(it => {
+              if (it.done !== targetDone) {
+                it.done = targetDone;
+                if (targetDone) {
+                  state.lastReviewed[it.surahId] = state.currentDate;
+                  addedAyahs += it.type === 'range' ? Math.max(1, it.toAyah - it.fromAyah + 1) : (SURAH_MAP[it.surahId]?.ayahs || 0);
+                }
+              }
+            });
+            if (targetDone && addedAyahs > 0) {
+              recordDailyActivity('review', addedAyahs);
+              showToast(`✓ تم تحديد الجزء ${jNum} كاملاً كمُراجع بضغطة واحدة!`, 'success');
+            } else if (!targetDone) {
+              showToast(`تم إلغاء تحديد الجزء ${jNum}`, 'info');
+            }
+            saveState(); renderDashboard();
+          });
+        });
+      }
+
+      planItems.forEach((item, idx) => {
+        const s = SURAH_MAP[item.surahId];
+        if (!s) return;
+        const isRange = item.type === 'range';
+        const rangeLabel = isRange
+          ? (item.fromAyah === item.toAyah ? `آية واحدة: الآية ${item.fromAyah}` : `آيات: ${item.fromAyah} – ${item.toAyah} (${item.toAyah - item.fromAyah + 1} آيات)`)
+          : `كامل السورة (${s.ayahs} آية • ج${s.juz})`;
+        const mLevel = state.mastery[s.id] || 'good';
+
+        const card = document.createElement('div');
+        card.className = `p-3 rounded-xl border flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 transition ${
+          item.done ? 'bg-emerald-50/70 dark:bg-emerald-900/25 border-emerald-400/40' : 'bg-slate-50/70 dark:bg-slate-900/40 border-slate-200 dark:border-slate-700'
+        }`;
+        card.innerHTML = `
+          <div class="flex items-center gap-2.5">
+            <div class="w-8 h-8 rounded-lg ${item.done ? 'bg-emerald-600 text-white' : 'bg-emerald-900/10 dark:bg-emerald-500/20 text-emerald-800 dark:text-emerald-200'} font-extrabold flex items-center justify-center text-xs shrink-0">${item.done ? '✓' : s.id}</div>
+            <div>
+              <div class="font-extrabold text-sm text-slate-900 dark:text-white flex items-center gap-1.5 flex-wrap">
+                <span>سورة ${s.name}</span>
+                <span class="px-2 py-0.5 rounded-md ${isRange ? 'bg-amber-100 dark:bg-amber-900/40 text-amber-800 dark:text-amber-200' : 'bg-emerald-100 dark:bg-emerald-900/40 text-emerald-800 dark:text-emerald-200'} text-[10px]">${rangeLabel}</span>
+              </div>
+              <div class="text-[10px] text-slate-500 dark:text-slate-400">آخر مراجعة: ${state.lastReviewed[s.id] || 'لم تُراجع بعد'}</div>
+            </div>
+          </div>
+          <div class="flex flex-wrap items-center gap-1.5">
+            <select data-mastery-id="${s.id}" class="mastery-select text-[11px] font-bold rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 px-2 py-1">
+              <option value="strong" ${mLevel === 'strong' ? 'selected' : ''}>🟢 متقن</option>
+              <option value="good" ${mLevel === 'good' ? 'selected' : ''}>🟡 جيد</option>
+              <option value="weak" ${mLevel === 'weak' ? 'selected' : ''}>🔴 تثبيت</option>
+            </select>
+            <button data-open-review="${s.id}" class="open-review-btn px-2.5 py-1 rounded-lg bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-xs font-bold">فتح</button>
+            <button data-toggle-done="${idx}" class="toggle-done-btn px-2.5 py-1 rounded-lg text-xs font-bold ${item.done ? 'bg-emerald-600 text-white' : 'bg-amber-500 hover:bg-amber-600 text-white'}">${item.done ? 'تم ✓' : 'مراجعة'}</button>
+            <button data-remove-item="${idx}" title="إزالة" class="remove-item-btn px-2 py-1 rounded-lg text-xs text-rose-500 hover:bg-rose-50 dark:hover:bg-rose-900/20">✕</button>
+          </div>`;
+        revBox.appendChild(card);
+      });
+
+      revBox.querySelectorAll('.mastery-select').forEach(sel => sel.addEventListener('change', () => { state.mastery[Number(sel.dataset.masteryId)] = sel.value; saveState(); }));
+      revBox.querySelectorAll('.open-review-btn').forEach(btn => btn.addEventListener('click', () => { currentSurahId = Number(btn.dataset.openReview); readerHideMode = true; switchTab('mushaf'); }));
+      revBox.querySelectorAll('.toggle-done-btn').forEach(btn => btn.addEventListener('click', () => {
+        const idx = Number(btn.dataset.toggleDone);
+        const item = state.dailyPlan.items[idx];
+        if (!item) return;
+        item.done = !item.done;
+        if (item.done) {
+          state.lastReviewed[item.surahId] = state.currentDate;
+          const ayahsCount = item.type === 'range' ? Math.max(1, item.toAyah - item.fromAyah + 1) : SURAH_MAP[item.surahId].ayahs;
+          recordDailyActivity('review', ayahsCount);
+        }
+        saveState(); renderDashboard();
+      }));
+      revBox.querySelectorAll('.remove-item-btn').forEach(btn => btn.addEventListener('click', () => {
+        state.dailyPlan.items.splice(Number(btn.dataset.removeItem), 1);
+        state.dailyPlan.isCustom = true;
+        saveState(); renderDashboard();
+      }));
+    }
+
+    // =========================================================================
+    // 9. KHATMAH & MUSHAF READER (INSTANT 0ms OFFLINE + SINGLE-AYAH MEMORIZE)
+    // =========================================================================
+    function renderKhatmahView() {
+      populateSurahSelect(document.getElementById('kh-hadir-surah-sel'));
+      populateSurahSelect(document.getElementById('kh-ghaib-surah-sel'));
+      ['hadir', 'ghaib'].forEach(kind => {
+        const kh = state.khatmah[kind];
+        const s = SURAH_MAP[kh.surahId] || SURAH_MAP[1];
+        const globalAyah = getGlobalAyahIndex(s.id, kh.ayah);
+        const pct = Math.round((globalAyah / TOTAL_AYAHS) * 1000) / 10;
+        document.getElementById(`kh-${kind}-title`).textContent = `سورة ${s.name} — الآية ${kh.ayah}`;
+        document.getElementById(`kh-${kind}-meta`).textContent = `الجزء ${s.juz} • الختمات المنجزة: ${kh.completed}`;
+        document.getElementById(`kh-${kind}-pct`).textContent = `${pct}%`;
+        document.getElementById(`kh-${kind}-ayah-count`).textContent = `${globalAyah.toLocaleString('ar-EG')} / 6,236 آية`;
+        document.getElementById(`kh-${kind}-bar`).style.width = `${Math.min(100, pct)}%`;
+        document.getElementById(`kh-${kind}-surah-sel`).value = s.id;
+        document.getElementById(`kh-${kind}-ayah-inp`).value = kh.ayah;
+        document.getElementById(`kh-${kind}-ayah-inp`).max = s.ayahs;
+      });
+    }
+
+    function renderMushafList() {
+      const q = (document.getElementById('mushaf-search').value || '').trim();
+      const list = document.getElementById('mushaf-surah-list');
+      list.innerHTML = '';
+
+      const filtered = SURAHS.filter(s => {
+        if (q && !s.name.includes(q) && String(s.id) !== q) return false;
+        if (mushafFilter === 'meccan' && s.type !== 'مكية') return false;
+        if (mushafFilter === 'medinan' && s.type !== 'مدنية') return false;
+        if (mushafFilter === 'memorized' && getMemorizedCountForSurah(s.id) === 0) return false;
+        if (mushafFilter === 'read' && !state.readSurahs[s.id]) return false;
+        return true;
+      });
+
+      if (filtered.length === 0) { list.innerHTML = '<div class="text-center text-xs text-slate-400 py-8">لا توجد سور مطابقة</div>'; return; }
+
+      filtered.forEach(s => {
+        const isSelected = s.id === currentSurahId;
+        const memCount = getMemorizedCountForSurah(s.id);
+        const isFullMem = memCount >= s.ayahs;
+        const isPartial = memCount > 0 && !isFullMem;
+        const isRead = !!state.readSurahs[s.id];
+
+        const btn = document.createElement('button');
+        btn.className = `w-full text-right px-3 py-2.5 rounded-xl flex items-center justify-between gap-2 transition ${isSelected ? 'bg-emerald-800 text-white shadow-sm' : 'hover:bg-emerald-50 dark:hover:bg-emerald-900/30 text-slate-800 dark:text-slate-200'}`;
+        btn.innerHTML = `
+          <div class="flex items-center gap-2.5">
+            <span class="w-7 h-7 rounded-lg text-xs font-extrabold flex items-center justify-center ${isSelected ? 'bg-white/20 text-amber-300' : 'bg-emerald-900/10 dark:bg-white/10 text-emerald-800 dark:text-emerald-300'}">${s.id}</span>
+            <div>
+              <div class="font-bold text-sm leading-tight">سورة ${s.name}</div>
+              <div class="text-[10px] ${isSelected ? 'text-emerald-200' : 'text-slate-400'}">${s.type} • ${s.ayahs} آية • ج${s.juz}</div>
+            </div>
+          </div>
+          <div class="flex items-center gap-1 text-[10px]">
+            ${isFullMem ? '<span class="px-1.5 py-0.5 rounded bg-emerald-500/20 text-emerald-600 dark:text-emerald-300 font-bold">محفوظة</span>' : ''}
+            ${isPartial ? `<span class="px-1.5 py-0.5 rounded bg-amber-500/20 text-amber-600 dark:text-amber-300 font-bold">${memCount}/${s.ayahs}</span>` : ''}
+            ${isRead ? '<span class="px-1.5 py-0.5 rounded bg-sky-500/20 text-sky-600 dark:text-sky-300 font-bold">قرأت</span>' : ''}
+          </div>`;
+        btn.addEventListener('click', () => {
+          currentSurahId = s.id; state.lastReadSurah = s.id; saveState();
+          renderMushafList(); openSurahInReader(s.id);
+        });
+        list.appendChild(btn);
+      });
+    }
+
+    function openSurahInReader(surahId) {
+      const s = SURAH_MAP[surahId];
+      if (!s) return;
+      currentSurahId = surahId; state.lastReadSurah = surahId; saveState();
+
+      document.getElementById('reader-surah-num').textContent = s.id;
+      document.getElementById('reader-surah-title').textContent = `سورة ${s.name}`;
+      const cat = THEMATIC_CATEGORIES.find(c => c.surahs.includes(s.id));
+      const memCount = getMemorizedCountForSurah(s.id);
+      document.getElementById('reader-surah-meta').textContent = `${s.type} • ${s.ayahs} آية • الجزء ${s.juz} • محفوظ: ${memCount}/${s.ayahs} • ${cat ? cat.title : ''}`;
+      document.getElementById('reader-basmalah').classList.toggle('hidden', s.id === 9 || s.id === 1);
+
+      const memState = state.memorization[s.id] || 'none';
+      document.querySelectorAll('.reader-mem-btn').forEach(btn => {
+        const active = btn.dataset.memState === memState;
+        btn.className = `reader-mem-btn px-2 py-1 rounded-lg border text-xs font-bold transition ${active ? 'bg-emerald-700 text-white border-emerald-700' : 'bg-white dark:bg-slate-800 border-slate-200 dark:border-slate-700 text-slate-600 dark:text-slate-300'}`;
+      });
+
+      const hideBtn = document.getElementById('hide-ayahs-btn');
+      hideBtn.classList.toggle('ring-2', readerHideMode);
+      hideBtn.classList.toggle('ring-amber-500', readerHideMode);
+
+      const verses = getOfflineVerses(s.id);
+      renderVersesHTML(s.id, verses);
+    }
+
+    function renderVersesHTML(surahId, verses) {
+      const box = document.getElementById('reader-verses');
+      box.style.fontSize = `${readerFontSize}px`;
+      box.innerHTML = '';
+
+      const hadirBm = state.khatmah.hadir.surahId === surahId ? state.khatmah.hadir.ayah : -1;
+      const ghaibBm = state.khatmah.ghaib.surahId === surahId ? state.khatmah.ghaib.ayah : -1;
+
+      if (readerVerseByVerse) {
+        box.className = 'space-y-3';
+        verses.forEach(v => {
+          const isBm = v.id === hadirBm || v.id === ghaibBm;
+          const isMem = isAyahMemorized(surahId, v.id);
+          const row = document.createElement('div');
+          row.className = `p-3.5 rounded-xl bg-white dark:bg-cardDark border flex items-start justify-between gap-3 ${isBm ? 'border-amber-500 ring-2 ring-amber-400/30' : (isMem ? 'border-emerald-500/40 bg-emerald-50/30 dark:bg-emerald-950/20' : 'border-amber-500/15')}`;
+          const textSpan = document.createElement('p');
+          textSpan.className = `quran-text flex-1 ${readerHideMode ? 'ayah-hidden' : ''}`;
+          textSpan.innerHTML = `${v.text} <span class="ayah-badge">﴿${toArabicDigits(v.id)}﴾</span>`;
+          if (readerHideMode) {
+            textSpan.addEventListener('click', () => { textSpan.classList.toggle('ayah-hidden'); textSpan.classList.toggle('ayah-revealed'); });
+          }
+          const controls = document.createElement('div');
+          controls.className = 'flex flex-col gap-1 shrink-0 font-sans';
+
+          const memBtn = document.createElement('button');
+          memBtn.title = isMem ? 'إلغاء حفظ هذه الآية' : 'تحديد أنني حفظت هذه الآية';
+          memBtn.className = `px-2 py-1 rounded-lg text-[11px] font-bold transition ${isMem ? 'bg-emerald-600 text-white' : 'bg-emerald-50 dark:bg-emerald-900/40 text-emerald-800 dark:text-emerald-200'}`;
+          memBtn.textContent = isMem ? '✓ محفوظة' : '+ حفظت الآية';
+          memBtn.addEventListener('click', () => {
+            const added = toggleSingleMemorizedAyah(surahId, v.id);
+            generateDailyReviewPlan();
+            saveState();
+            renderMushafList();
+            openSurahInReader(surahId);
+            showToast(added ? `✓ تم حفظ الآية ${v.id} من سورة ${SURAH_MAP[surahId].name}` : `تم إزالة الآية ${v.id} من المحفوظ`, 'success');
+          });
+
+          const bmBtn = document.createElement('button');
+          bmBtn.title = 'وضع علامة التوقف في الختمة على هذه الآية';
+          bmBtn.className = 'px-2 py-1 rounded-lg bg-amber-50 dark:bg-amber-900/40 text-amber-800 dark:text-amber-200 text-[11px] font-bold';
+          bmBtn.textContent = '🔖 علامة';
+          bmBtn.addEventListener('click', () => {
+            const targetKind = readerHideMode ? 'ghaib' : 'hadir';
+            state.khatmah[targetKind].surahId = surahId;
+            state.khatmah[targetKind].ayah = v.id;
+            saveState();
+            showToast(`🔖 تم وضع علامة ${targetKind === 'ghaib' ? 'ختمة الغايب' : 'ختمة الحاضر'} عند الآية ${v.id}`, 'success');
+            renderVersesHTML(surahId, verses);
+          });
+
+          controls.appendChild(memBtn);
+          controls.appendChild(bmBtn);
+          row.appendChild(textSpan);
+          row.appendChild(controls);
+          box.appendChild(row);
+        });
+      } else {
+        box.className = 'quran-text text-justify leading-[2.4]';
+        verses.forEach(v => {
+          const isBm = v.id === hadirBm || v.id === ghaibBm;
+          const isMem = isAyahMemorized(surahId, v.id);
+          const span = document.createElement('span');
+          span.className = `${readerHideMode ? 'ayah-hidden' : ''} ${isBm ? 'ayah-bookmarked' : ''} ${isMem && !isBm ? 'ayah-mem-highlight' : ''}`;
+          span.textContent = v.text + ' ';
+          if (readerHideMode) {
+            span.title = 'اضغط لكشف الآية';
+            span.addEventListener('click', () => { span.classList.toggle('ayah-hidden'); span.classList.toggle('ayah-revealed'); });
+          }
+          const badge = document.createElement('span');
+          badge.className = 'ayah-badge cursor-pointer hover:text-emerald-700';
+          badge.title = 'اضغط على رقم الآية لحفظها كمحفوظة، أو ضغطة مزدوجة لوضع علامة الختمة';
+          badge.textContent = `﴿${toArabicDigits(v.id)}﴾`;
+          badge.addEventListener('click', () => {
+            const added = toggleSingleMemorizedAyah(surahId, v.id);
+            generateDailyReviewPlan();
+            saveState();
+            renderMushafList();
+            openSurahInReader(surahId);
+            showToast(added ? `✓ أضيفت الآية ${v.id} من سورة ${SURAH_MAP[surahId].name} إلى محفوظاتك` : `تم إزالة الآية ${v.id} من محفوظاتك`, 'success');
+          });
+          badge.addEventListener('dblclick', () => {
+            const targetKind = readerHideMode ? 'ghaib' : 'hadir';
+            state.khatmah[targetKind].surahId = surahId;
+            state.khatmah[targetKind].ayah = v.id;
+            saveState();
+            showToast(`🔖 علامة ${targetKind === 'ghaib' ? 'ختمة الغايب' : 'ختمة الحاضر'}: ${SURAH_MAP[surahId].name} آية ${v.id}`, 'success');
+            renderVersesHTML(surahId, verses);
+          });
+
+          box.appendChild(span);
+          box.appendChild(badge);
+        });
+      }
+    }
+
+    // =========================================================================
+    // 10. CATEGORIES, SETUP & ANALYTICS
+    // =========================================================================
+    function renderCategories() {
+      const grid = document.getElementById('categories-grid');
+      grid.innerHTML = '';
+      const modes = { thematic: 'cat-mode-thematic', special: 'cat-mode-special', quarters: 'cat-mode-quarters', juzs: 'cat-mode-juzs' };
+      Object.entries(modes).forEach(([m, elId]) => {
+        const active = categoryMode === m;
+        document.getElementById(elId).className = active
+          ? 'cat-mode-btn px-3 py-2 rounded-lg text-xs sm:text-sm font-bold bg-emerald-700 text-white transition shadow-sm'
+          : 'cat-mode-btn px-3 py-2 rounded-lg text-xs sm:text-sm font-bold text-slate-700 dark:text-slate-300 transition';
+      });
+
+      const list = categoryMode === 'thematic' ? THEMATIC_CATEGORIES : categoryMode === 'special' ? SPECIAL_COLLECTIONS : categoryMode === 'quarters' ? QUARTER_CATEGORIES : JUZ_CATEGORIES;
+      list.forEach(cat => {
+        const memCount = cat.surahs.filter(id => state.memorization[id] === 'memorized').length;
+        const pct = cat.surahs.length ? Math.round((memCount / cat.surahs.length) * 100) : 0;
+        const totalCatAyahs = cat.surahs.reduce((acc, id) => acc + SURAH_MAP[id].ayahs, 0);
+        const card = document.createElement('button');
+        const isSelected = selectedCategoryId === cat.id;
+        card.className = `text-right bg-white dark:bg-cardDark rounded-2xl p-4 border transition shadow-sm hover:shadow-md ${isSelected ? 'border-emerald-600 ring-2 ring-emerald-500/30' : 'border-emerald-900/10 dark:border-white/10'}`;
+        card.innerHTML = `
+          <div class="flex items-start justify-between gap-2 mb-2">
+            <div class="flex items-center gap-2.5"><span class="text-2xl">${cat.icon}</span><div><h3 class="font-extrabold text-sm sm:text-base text-emerald-900 dark:text-emerald-200">${cat.title}</h3><span class="text-[11px] text-slate-500 dark:text-slate-400">${cat.surahs.length} سورة • ${totalCatAyahs.toLocaleString('ar-EG')} آية</span></div></div>
+            <span class="text-xs font-extrabold px-2 py-0.5 rounded-full bg-emerald-100 dark:bg-emerald-900/40 text-emerald-800 dark:text-emerald-300">${memCount}/${cat.surahs.length}</span>
+          </div>
+          <p class="text-xs text-slate-500 dark:text-slate-400 line-clamp-2 mb-3">${cat.desc}</p>
+          <div class="w-full h-2 bg-slate-100 dark:bg-slate-800 rounded-full overflow-hidden"><div class="h-full bg-emerald-600 rounded-full transition-all" style="width:${pct}%"></div></div>`;
+        card.addEventListener('click', () => openCategoryDetail(cat));
+        grid.appendChild(card);
+      });
+
+      if (selectedCategoryId) {
+        const found = list.find(c => c.id === selectedCategoryId);
+        if (found) openCategoryDetail(found);
+        else document.getElementById('category-detail-panel').classList.add('hidden');
+      }
+    }
+
+    function openCategoryDetail(cat) {
+      selectedCategoryId = cat.id;
+      const panel = document.getElementById('category-detail-panel');
+      panel.classList.remove('hidden');
+      document.getElementById('cat-detail-title').textContent = `${cat.icon} ${cat.title} (${cat.surahs.length} سورة)`;
+      document.getElementById('cat-detail-desc').textContent = cat.desc;
+      document.getElementById('cat-mark-all-mem').onclick = () => {
+        cat.surahs.forEach(id => { state.memorization[id] = 'memorized'; delete state.memorizedAyahs[id]; });
+        generateDailyReviewPlan(); saveState(); renderCategories();
+        showToast(`تم تحديد جميع سور "${cat.title}" كمحفوظة`, 'success');
+      };
+      const box = document.getElementById('cat-detail-surahs');
+      box.innerHTML = '';
+      cat.surahs.forEach(id => {
+        const s = SURAH_MAP[id];
+        const isMem = state.memorization[id] === 'memorized';
+        const item = document.createElement('div');
+        item.className = 'p-3 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50/70 dark:bg-slate-900/40 flex items-center justify-between gap-2';
+        item.innerHTML = `
+          <div><div class="font-extrabold text-sm">${s.id}. سورة ${s.name}</div><div class="text-[11px] text-slate-500 dark:text-slate-400">${s.type} • ${s.ayahs} آية • ج${s.juz}</div></div>
+          <div class="flex items-center gap-1.5">
+            <button data-toggle-cat-mem="${s.id}" class="px-2 py-1 rounded-lg text-[11px] font-bold border transition ${isMem ? 'bg-emerald-600 text-white border-emerald-600' : 'bg-white dark:bg-slate-800 border-slate-200 dark:border-slate-700'}">${isMem ? 'محفوظة ✓' : '+ حفظ'}</button>
+            <button data-open-cat-surah="${s.id}" class="px-2.5 py-1 rounded-lg bg-emerald-800 text-white text-[11px] font-bold">قراءة</button>
+          </div>`;
+        item.querySelector('[data-toggle-cat-mem]').addEventListener('click', () => {
+          if (isMem) delete state.memorization[s.id]; else { state.memorization[s.id] = 'memorized'; delete state.memorizedAyahs[s.id]; }
+          generateDailyReviewPlan(); saveState(); renderCategories();
+        });
+        item.querySelector('[data-open-cat-surah]').addEventListener('click', () => { currentSurahId = s.id; readerHideMode = false; switchTab('mushaf'); });
+        box.appendChild(item);
+      });
+      panel.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+    }
+
+    function applyMemorizationPreset(preset) {
+      if (preset === 'clear') { state.memorization = {}; state.memorizedAyahs = {}; }
+      else if (preset === 'all') SURAHS.forEach(s => { state.memorization[s.id] = 'memorized'; delete state.memorizedAyahs[s.id]; });
+      else if (preset === 'juz30') { for (let i = 78; i <= 114; i++) { state.memorization[i] = 'memorized'; delete state.memorizedAyahs[i]; } }
+      else if (preset === 'juz29') { for (let i = 67; i <= 77; i++) { state.memorization[i] = 'memorized'; delete state.memorizedAyahs[i]; } }
+      else if (preset === 'yasin') { [18, 32, 36, 41, 44, 55, 56, 59, 67, 76].forEach(id => { state.memorization[id] = 'memorized'; delete state.memorizedAyahs[id]; }); }
+      else if (preset === 'short') { for (let i = 93; i <= 114; i++) { state.memorization[i] = 'memorized'; delete state.memorizedAyahs[i]; } }
+      generateDailyReviewPlan(); saveState();
+      showToast('تم تحديث محفوظاتك وتوليد ورد المراجعة اليومي!', 'success');
+      if (activeTab === 'setup') renderSetupView();
+      if (activeTab === 'dashboard') renderDashboard();
+    }
+
+    function syncSetupPaceBoxes() {
+      const m = state.reviewMode || 'ayahs';
+      document.getElementById('setup-review-mode-select').value = m;
+      document.getElementById('setup-pace-juz-box').classList.toggle('hidden', m !== 'juz' && m !== 'mixed');
+      document.getElementById('setup-pace-surahs-box').classList.toggle('hidden', m !== 'surahs');
+      document.getElementById('setup-pace-ayahs-box').classList.toggle('hidden', m !== 'ayahs');
+      populateAyahPaceSelect(document.getElementById('review-ayahs-pace-select'));
+      document.getElementById('review-juz-pace-select').value = String(state.reviewPaceJuz || '1');
+      document.getElementById('review-surahs-pace-select').value = String(state.reviewPaceSurahs || 3);
+      document.getElementById('review-ayahs-pace-select').value = String(state.reviewPaceAyahs || 5);
+    }
+
+    function renderSetupView() {
+      syncSetupPaceBoxes();
+      populateSurahSelect(document.getElementById('setup-mem-ayah-surah'));
+      const st = computeStats();
+      document.getElementById('setup-summary-text').textContent = `${st.memSurahs} سورة كاملة • ${st.memAyahs.toLocaleString('ar-EG')} آية محفوظة (${st.memPct}%)`;
+
+      const juzGrid = document.getElementById('setup-juz-grid');
+      juzGrid.innerHTML = '';
+      for (let j = 1; j <= 30; j++) {
+        const sIds = getSurahsInJuz(j);
+        const allMem = sIds.length > 0 && sIds.every(id => state.memorization[id] === 'memorized');
+        const someMem = sIds.some(id => getMemorizedCountForSurah(id) > 0);
+        const btn = document.createElement('button');
+        btn.title = JUZ_NAMES[j];
+        btn.className = `py-2 px-1 rounded-xl border text-xs font-extrabold transition text-center ${allMem ? 'bg-emerald-700 text-white border-emerald-700 shadow-sm' : someMem ? 'bg-emerald-100 dark:bg-emerald-900/40 text-emerald-800 dark:text-emerald-200 border-emerald-400' : 'bg-slate-50 dark:bg-slate-900/50 border-slate-200 dark:border-slate-700 text-slate-600 dark:text-slate-300'}`;
+        btn.textContent = `ج${j}`;
+        btn.addEventListener('click', () => {
+          sIds.forEach(id => { if (allMem) { delete state.memorization[id]; delete state.memorizedAyahs[id]; } else { state.memorization[id] = 'memorized'; delete state.memorizedAyahs[id]; } });
+          generateDailyReviewPlan(); saveState(); renderSetupView();
+        });
+        juzGrid.appendChild(btn);
+      }
+
+      const q = (document.getElementById('setup-search').value || '').trim();
+      const grid = document.getElementById('setup-surah-grid');
+      grid.innerHTML = '';
+      SURAHS.filter(s => !q || s.name.includes(q) || String(s.id) === q).forEach(s => {
+        const m = state.memorization[s.id] || 'none';
+        const partialCount = getMemorizedCountForSurah(s.id);
+        let style = 'bg-slate-50 dark:bg-slate-900/50 border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-300';
+        let badge = 'غير محفوظة';
+        if (m === 'memorized') { style = 'bg-emerald-600 text-white border-emerald-600 shadow-sm'; badge = 'محفوظة ✓'; }
+        else if (partialCount > 0) { style = 'bg-amber-100 dark:bg-amber-500/20 border-amber-400 text-amber-900 dark:text-amber-200'; badge = `${partialCount}/${s.ayahs} آية`; }
+        else if (m === 'learning') { style = 'bg-amber-100 dark:bg-amber-500/20 border-amber-400 text-amber-900 dark:text-amber-200'; badge = 'قيد الحفظ'; }
+        const btn = document.createElement('button');
+        btn.className = `p-2.5 rounded-xl border text-right transition ${style}`;
+        btn.innerHTML = `<div class="flex items-center justify-between text-xs font-extrabold"><span>${s.id}. ${s.name}</span><span class="opacity-80 text-[10px]">ج${s.juz}</span></div><div class="text-[10px] mt-1 font-bold opacity-90">${badge}</div>`;
+        btn.addEventListener('click', () => {
+          const next = m === 'none' ? 'memorized' : (m === 'memorized' ? 'learning' : 'none');
+          if (next === 'none') { delete state.memorization[s.id]; delete state.memorizedAyahs[s.id]; }
+          else { state.memorization[s.id] = next; if (next === 'memorized') delete state.memorizedAyahs[s.id]; }
+          generateDailyReviewPlan(); saveState(); renderSetupView();
+        });
+        grid.appendChild(btn);
+      });
+    }
+
+    function renderAnalytics() {
+      const st = computeStats();
+      document.getElementById('chart-mem-surahs-badge').textContent = `${st.memSurahs} / 114 (${st.memSurahPct}%)`;
+      document.getElementById('chart-mem-badge').textContent = `${st.memPct}% (${st.memAyahs.toLocaleString('ar-EG')} آية)`;
+      document.getElementById('chart-read-badge').textContent = `${st.readSurahs} / 114 (${st.readSurahPct}%)`;
+
+      const isDark = state.theme === 'dark';
+      const textColor = isDark ? '#CBD5E1' : '#334155';
+      const gridColor = isDark ? 'rgba(255,255,255,0.08)' : 'rgba(15,23,42,0.07)';
+      Object.values(charts).forEach(ch => { if (ch) ch.destroy(); });
+      charts = {};
+      if (!window.Chart) return;
+
+      const remSurahs = Math.max(0, 114 - st.memSurahs - st.learnSurahs);
+      charts.memSurahs = new Chart(document.getElementById('chart-memorization-surahs'), {
+        type: 'doughnut',
+        data: { labels: ['سور محفوظة كاملة', 'سور قيد الحفظ / جزئية', 'سور متبقية'], datasets: [{ data: [st.memSurahs, st.learnSurahs, remSurahs], backgroundColor: ['#059669', '#F59E0B', isDark ? '#1E293B' : '#E2E8F0'], borderWidth: 0 }] },
+        options: { responsive: true, maintainAspectRatio: false, cutout: '64%', plugins: { legend: { position: 'bottom', labels: { color: textColor } } } }
+      });
+
+      const remMemAyahs = Math.max(0, TOTAL_AYAHS - st.memAyahs);
+      charts.mem = new Chart(document.getElementById('chart-memorization'), {
+        type: 'doughnut',
+        data: { labels: ['آيات محفوظة', 'آيات متبقية'], datasets: [{ data: [st.memAyahs, remMemAyahs], backgroundColor: ['#0D9488', isDark ? '#1E293B' : '#E2E8F0'], borderWidth: 0 }] },
+        options: { responsive: true, maintainAspectRatio: false, cutout: '64%', plugins: { legend: { position: 'bottom', labels: { color: textColor } } } }
+      });
+
+      const remReadSurahs = Math.max(0, 114 - st.readSurahs);
+      charts.read = new Chart(document.getElementById('chart-reading'), {
+        type: 'doughnut',
+        data: { labels: ['سور مقروءة على الحاضر', 'سور متبقية'], datasets: [{ data: [st.readSurahs, remReadSurahs], backgroundColor: ['#0284C7', isDark ? '#1E293B' : '#E2E8F0'], borderWidth: 0 }] },
+        options: { responsive: true, maintainAspectRatio: false, cutout: '64%', plugins: { legend: { position: 'bottom', labels: { color: textColor } } } }
+      });
+
+      const labels7 = [], revSeries = [], readSeries = [];
+      for (let offset = -6; offset <= 0; offset++) {
+        const dk = addDays(state.currentDate, offset);
+        labels7.push(dk.slice(5));
+        const a = state.activityLog[dk] || { reviewAyahs: 0, readAyahs: 0 };
+        revSeries.push(a.reviewAyahs); readSeries.push(a.readAyahs);
+      }
+
+      charts.activity = new Chart(document.getElementById('chart-activity'), {
+        type: 'bar',
+        data: { labels: labels7, datasets: [{ label: 'آيات المراجعة', data: revSeries, backgroundColor: '#F59E0B', borderRadius: 6 }, { label: 'آيات القراءة على الحاضر', data: readSeries, backgroundColor: '#0284C7', borderRadius: 6 }] },
+        options: { responsive: true, maintainAspectRatio: false, scales: { x: { ticks: { color: textColor }, grid: { display: false } }, y: { beginAtZero: true, ticks: { color: textColor }, grid: { color: gridColor } } }, plugins: { legend: { position: 'bottom', labels: { color: textColor } } } }
+      });
+
+      const catLabels = THEMATIC_CATEGORIES.map(c => c.title.replace('سور بأسماء ', '').replace('سور ', ''));
+      const catPcts = THEMATIC_CATEGORIES.map(c => Math.round((c.surahs.filter(id => state.memorization[id] === 'memorized').length / c.surahs.length) * 100));
+      charts.cats = new Chart(document.getElementById('chart-categories'), {
+        type: 'bar',
+        data: { labels: catLabels, datasets: [{ label: 'نسبة حفظ السور %', data: catPcts, backgroundColor: '#10B981', borderRadius: 6 }] },
+        options: { indexAxis: 'y', responsive: true, maintainAspectRatio: false, scales: { x: { max: 100, beginAtZero: true, ticks: { color: textColor }, grid: { color: gridColor } }, y: { ticks: { color: textColor, font: { size: 11 } }, grid: { display: false } } }, plugins: { legend: { display: false } } }
+      });
+    }
+
+    // =========================================================================
+    // 11. EVENT LISTENERS
+    // =========================================================================
+    document.querySelectorAll('.nav-btn').forEach(btn => btn.addEventListener('click', () => switchTab(btn.dataset.tab)));
+    document.getElementById('mobile-menu-btn').addEventListener('click', () => document.getElementById('mobile-nav').classList.toggle('hidden'));
+    document.getElementById('header-streak-btn').addEventListener('click', () => switchTab('dashboard'));
+    document.getElementById('header-bell-btn').addEventListener('click', () => { switchTab('dashboard'); document.getElementById('reminder-card').scrollIntoView({ behavior: 'smooth', block: 'center' }); });
+    document.getElementById('dash-go-khatmah').addEventListener('click', () => switchTab('khatmah'));
+    document.getElementById('theme-toggle-btn').addEventListener('click', () => { state.theme = state.theme === 'dark' ? 'light' : 'dark'; saveState(); applyTheme(); if (activeTab === 'analytics') renderAnalytics(); });
+
+    // Quick Add Memorized Ayah(s) on Dashboard & Setup
+    function handleAddMemAyahs(surahSelId, fromId, toId) {
+      const sId = Number(document.getElementById(surahSelId).value);
+      const a1 = Number(document.getElementById(fromId).value) || 1;
+      const a2 = Number(document.getElementById(toId).value) || a1;
+      const count = addMemorizedAyahRange(sId, a1, a2);
+      generateDailyReviewPlan();
+      saveState();
+      if (activeTab === 'dashboard') renderDashboard();
+      if (activeTab === 'setup') renderSetupView();
+      showToast(`✓ تمت إضافة ${count === 1 ? 'آية واحدة' : count + ' آيات'} من سورة ${SURAH_MAP[sId].name} إلى محفوظاتك!`, 'success');
+    }
+    document.getElementById('dash-mem-add-btn').addEventListener('click', () => handleAddMemAyahs('dash-mem-surah', 'dash-mem-from', 'dash-mem-to'));
+    document.getElementById('setup-mem-ayah-btn').addEventListener('click', () => handleAddMemAyahs('setup-mem-ayah-surah', 'setup-mem-ayah-from', 'setup-mem-ayah-to'));
+
+    // Inline Ayah Pace Selector on Dashboard
+    document.getElementById('dash-ayah-pace-select').addEventListener('change', (e) => {
+      state.reviewPaceAyahs = Number(e.target.value) || 1;
+      generateDailyReviewPlan();
+      saveState();
+      renderDashboard();
+      showToast(`تم ضبط ورد المراجعة اليومي على ${state.reviewPaceAyahs} آية`, 'success');
+    });
+
+    // Reminders
+    document.getElementById('reminder-banner-close').addEventListener('click', () => document.getElementById('reminder-banner').classList.add('hidden'));
+    document.getElementById('reminder-enabled-toggle').addEventListener('change', (e) => {
+      state.reminder.enabled = e.target.checked;
+      if (state.reminder.enabled) {
+        try { if ('Notification' in window && Notification.permission === 'default') Notification.requestPermission(); } catch (err) {}
+        try { if (window.AndroidBridge && window.AndroidBridge.scheduleDailyReminder) window.AndroidBridge.scheduleDailyReminder(state.reminder.time); } catch (err) {}
+        showToast(`🔔 تم تفعيل التذكير اليومي الساعة ${state.reminder.time}`, 'success');
+      } else { showToast('تم إيقاف التذكير اليومي', 'info'); }
+      saveState(); renderDashboard();
+    });
+    document.getElementById('reminder-time-input').addEventListener('change', (e) => {
+      state.reminder.time = e.target.value || '20:00'; state.reminder.lastFiredDate = '';
+      try { if (state.reminder.enabled && window.AndroidBridge && window.AndroidBridge.scheduleDailyReminder) window.AndroidBridge.scheduleDailyReminder(state.reminder.time); } catch (err) {}
+      saveState(); renderDashboard();
+    });
+    document.getElementById('test-reminder-btn').addEventListener('click', () => triggerReminderNotification(true));
+
+    // Offline streak updates automatically by local device calendar.
+
+    // 4-Mode Review Switcher & Manual Builder
+    document.querySelectorAll('.rev-mode-btn').forEach(btn => btn.addEventListener('click', () => {
+      state.reviewMode = btn.dataset.revMode; generateDailyReviewPlan(); saveState(); renderDashboard();
+      if (state.reviewMode === 'mixed') document.getElementById('manual-plan-editor').classList.remove('hidden');
+    }));
+    document.getElementById('btn-custom-today-plan').addEventListener('click', () => document.getElementById('manual-plan-editor').classList.toggle('hidden'));
+    document.getElementById('close-manual-editor').addEventListener('click', () => document.getElementById('manual-plan-editor').classList.add('hidden'));
+    document.getElementById('btn-go-setup').addEventListener('click', () => switchTab('setup'));
+    document.getElementById('btn-refresh-plan').addEventListener('click', () => {
+      state.juzRotationOffset = (state.juzRotationOffset || 0) + 1;
+      state.ayahCursor = (state.ayahCursor || 0) + (Number(state.reviewPaceAyahs) || 5);
+      generateDailyReviewPlan(); renderDashboard(); showToast('تم تجديد ورد المراجعة اليومي', 'info');
+    });
+
+    document.getElementById('manual-add-surah-btn').addEventListener('click', () => {
+      const id = Number(document.getElementById('manual-add-surah-select').value);
+      const s = SURAH_MAP[id]; if (!s) return;
+      if (!state.dailyPlan.items.some(i => i.type === 'surah' && i.surahId === id)) {
+        state.dailyPlan.items.push({ type: 'surah', surahId: id, juz: s.juz, done: false });
+        state.dailyPlan.isCustom = true; saveState(); renderDashboard();
+      }
+    });
+    document.getElementById('manual-add-range-btn').addEventListener('click', () => {
+      const id = Number(document.getElementById('manual-range-surah').value);
+      const s = SURAH_MAP[id]; if (!s) return;
+      const fromAyah = Math.max(1, Math.min(s.ayahs, Number(document.getElementById('manual-range-from').value) || 1));
+      const toAyah = Math.max(fromAyah, Math.min(s.ayahs, Number(document.getElementById('manual-range-to').value) || fromAyah));
+      state.dailyPlan.items.push({ type: 'range', surahId: id, juz: s.juz, fromAyah, toAyah, done: false });
+      state.dailyPlan.isCustom = true; saveState(); renderDashboard();
+      showToast(`تمت إضافة ${fromAyah === toAyah ? 'الآية ' + fromAyah : 'الآيات ' + fromAyah + '–' + toAyah} من سورة ${s.name}`, 'success');
+    });
+
+    document.getElementById('quick-read-submit').addEventListener('click', () => {
+      const id = Number(document.getElementById('quick-read-surah').value);
+      const s = SURAH_MAP[id]; if (!s) return;
+      state.readSurahs[id] = true; state.lastReadSurah = id;
+      recordDailyActivity('read', s.ayahs); saveState(); renderDashboard();
+      showToast(`📖 تم تسجيل قراءة سورة ${s.name} على الحاضر`, 'success');
+    });
+    document.getElementById('open-last-read-btn').addEventListener('click', () => { currentSurahId = state.lastReadSurah || 1; readerHideMode = false; switchTab('mushaf'); });
+
+    // Khatmah Listeners
+    ['hadir', 'ghaib'].forEach(kind => {
+      document.getElementById(`kh-${kind}-surah-sel`).addEventListener('change', (e) => { const s = SURAH_MAP[Number(e.target.value)]; if (s) document.getElementById(`kh-${kind}-ayah-inp`).max = s.ayahs; });
+      document.getElementById(`kh-${kind}-save-btn`).addEventListener('click', () => {
+        const sId = Number(document.getElementById(`kh-${kind}-surah-sel`).value);
+        const s = SURAH_MAP[sId];
+        const aNum = Math.max(1, Math.min(s.ayahs, Number(document.getElementById(`kh-${kind}-ayah-inp`).value) || 1));
+        state.khatmah[kind].surahId = sId; state.khatmah[kind].ayah = aNum;
+        recordDailyActivity(kind === 'ghaib' ? 'review' : 'read', 10);
+        saveState(); renderKhatmahView(); renderHeaderStats();
+        showToast(`تم حفظ علامة التوقف عند سورة ${s.name} — الآية ${aNum}`, 'success');
+      });
+      document.getElementById(`kh-${kind}-open-btn`).addEventListener('click', () => { currentSurahId = state.khatmah[kind].surahId || 1; readerHideMode = (kind === 'ghaib'); switchTab('mushaf'); });
+      document.getElementById(`kh-${kind}-finish-btn`).addEventListener('click', () => {
+        state.khatmah[kind].completed += 1; state.khatmah[kind].surahId = 1; state.khatmah[kind].ayah = 1;
+        saveState(); renderKhatmahView(); showToast(`🎉 مبارك! أتممت الختمة رقم ${state.khatmah[kind].completed}`, 'success');
+      });
+    });
+
+    // Mushaf Controls
+    document.getElementById('mushaf-search').addEventListener('input', renderMushafList);
+    document.querySelectorAll('.mushaf-filter-btn').forEach(btn => btn.addEventListener('click', () => {
+      mushafFilter = btn.dataset.filter;
+      document.querySelectorAll('.mushaf-filter-btn').forEach(b => { b.className = `mushaf-filter-btn px-2.5 py-1 rounded-lg ${b.dataset.filter === mushafFilter ? 'bg-emerald-700 text-white' : 'bg-slate-100 dark:bg-slate-800'}`; });
+      renderMushafList();
+    }));
+    document.getElementById('font-inc-btn').addEventListener('click', () => { readerFontSize = Math.min(46, readerFontSize + 3); document.getElementById('reader-verses').style.fontSize = `${readerFontSize}px`; });
+    document.getElementById('font-dec-btn').addEventListener('click', () => { readerFontSize = Math.max(18, readerFontSize - 3); document.getElementById('reader-verses').style.fontSize = `${readerFontSize}px`; });
+    document.getElementById('reader-mode-btn').addEventListener('click', () => { readerVerseByVerse = !readerVerseByVerse; document.getElementById('reader-mode-btn').textContent = readerVerseByVerse ? 'عرض متصل كالمصحف' : 'عرض آية بآية'; openSurahInReader(currentSurahId); });
+    document.getElementById('hide-ayahs-btn').addEventListener('click', () => { readerHideMode = !readerHideMode; openSurahInReader(currentSurahId); });
+    document.querySelectorAll('.reader-mem-btn').forEach(btn => btn.addEventListener('click', () => {
+      const stVal = btn.dataset.memState;
+      if (stVal === 'none') { delete state.memorization[currentSurahId]; delete state.memorizedAyahs[currentSurahId]; }
+      else { state.memorization[currentSurahId] = stVal; if (stVal === 'memorized') delete state.memorizedAyahs[currentSurahId]; }
+      generateDailyReviewPlan(); saveState(); renderMushafList(); openSurahInReader(currentSurahId);
+    }));
+    document.getElementById('reader-bookmark-hadir-btn').addEventListener('click', () => { state.khatmah.hadir.surahId = currentSurahId; state.khatmah.hadir.ayah = 1; saveState(); showToast(`🔖 علامة ختمة الحاضر: سورة ${SURAH_MAP[currentSurahId].name}`, 'success'); });
+    document.getElementById('reader-bookmark-ghaib-btn').addEventListener('click', () => { state.khatmah.ghaib.surahId = currentSurahId; state.khatmah.ghaib.ayah = 1; saveState(); showToast(`🧠 علامة ختمة الغايب: سورة ${SURAH_MAP[currentSurahId].name}`, 'success'); });
+    document.getElementById('reader-mark-review-btn').addEventListener('click', () => {
+      const s = SURAH_MAP[currentSurahId]; state.lastReviewed[s.id] = state.currentDate;
+      const pItem = (state.dailyPlan.items || []).find(i => i.surahId === s.id); if (pItem) pItem.done = true;
+      recordDailyActivity('review', s.ayahs); saveState(); renderHeaderStats(); showToast(`🔄 تم تسجيل مراجعة سورة ${s.name}`, 'success');
+    });
+    document.getElementById('reader-mark-read-btn').addEventListener('click', () => {
+      const s = SURAH_MAP[currentSurahId]; state.readSurahs[s.id] = true;
+      recordDailyActivity('read', s.ayahs); saveState(); renderMushafList(); renderHeaderStats(); showToast(`📖 تم تسجيل قراءة سورة ${s.name}`, 'success');
+    });
+    document.getElementById('reader-prev-btn').addEventListener('click', () => { if (currentSurahId > 1) { currentSurahId--; renderMushafList(); openSurahInReader(currentSurahId); } });
+    document.getElementById('reader-next-btn').addEventListener('click', () => { if (currentSurahId < 114) { currentSurahId++; renderMushafList(); openSurahInReader(currentSurahId); } });
+
+    // Category 4-Mode Buttons
+    document.getElementById('cat-mode-thematic').addEventListener('click', () => { categoryMode = 'thematic'; selectedCategoryId = null; document.getElementById('category-detail-panel').classList.add('hidden'); renderCategories(); });
+    document.getElementById('cat-mode-special').addEventListener('click', () => { categoryMode = 'special'; selectedCategoryId = null; document.getElementById('category-detail-panel').classList.add('hidden'); renderCategories(); });
+    document.getElementById('cat-mode-quarters').addEventListener('click', () => { categoryMode = 'quarters'; selectedCategoryId = null; document.getElementById('category-detail-panel').classList.add('hidden'); renderCategories(); });
+    document.getElementById('cat-mode-juzs').addEventListener('click', () => { categoryMode = 'juzs'; selectedCategoryId = null; document.getElementById('category-detail-panel').classList.add('hidden'); renderCategories(); });
+    document.getElementById('cat-close-detail').addEventListener('click', () => { selectedCategoryId = null; document.getElementById('category-detail-panel').classList.add('hidden'); renderCategories(); });
+
+    // Setup Listeners
+    document.getElementById('setup-review-mode-select').addEventListener('change', (e) => { state.reviewMode = e.target.value; syncSetupPaceBoxes(); generateDailyReviewPlan(); saveState(); showToast('تم تحديث نظام المراجعة اليومي', 'success'); });
+    document.getElementById('review-juz-pace-select').addEventListener('change', (e) => { state.reviewPaceJuz = e.target.value; generateDailyReviewPlan(); saveState(); });
+    document.getElementById('review-surahs-pace-select').addEventListener('change', (e) => { state.reviewPaceSurahs = Number(e.target.value); generateDailyReviewPlan(); saveState(); });
+    document.getElementById('review-ayahs-pace-select').addEventListener('change', (e) => { state.reviewPaceAyahs = Number(e.target.value); generateDailyReviewPlan(); saveState(); });
+    document.querySelectorAll('.preset-btn').forEach(btn => btn.addEventListener('click', () => applyMemorizationPreset(btn.dataset.preset)));
+    document.getElementById('setup-search').addEventListener('input', renderSetupView);
+
+    // Analytics Backup
+    document.getElementById('reset-khatmah-btn').addEventListener('click', () => { state.readSurahs = {}; saveState(); renderAnalytics(); showToast('تم تصفير سجل القراءة على الحاضر', 'info'); });
+    document.getElementById('export-backup-btn').addEventListener('click', () => {
+      const blob = new Blob([JSON.stringify(state, null, 2)], { type: 'application/json' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a'); a.href = url; a.download = `noor-quran-backup-${state.currentDate}.json`; a.click();
+      URL.revokeObjectURL(url); showToast('تم تصدير نسخة احتياطية من بياناتك', 'success');
+    });
+    document.getElementById('import-backup-input').addEventListener('change', (e) => {
+      const file = e.target.files[0]; if (!file) return;
+      const reader = new FileReader();
+      reader.onload = () => {
+        try {
+          const imported = JSON.parse(reader.result);
+          if (imported && imported.memorization) {
+            state = { ...getDefaultState(), ...imported };
+            state.streak.freezes = Math.min(MAX_FREEZES, Math.max(0, Number(state.streak.freezes) || 0));
+        state.streak.gems = Math.max(0, Number(state.streak.gems) || 0);
+            saveState(); applyTheme(); renderAnalytics(); renderHeaderStats(); showToast('تم استيراد بياناتك بنجاح!', 'success');
+          }
+        } catch (err) { showToast('تعذر قراءة الملف', 'warn'); }
+      };
+      reader.readAsText(file);
+    });
+
+    // Google Drive Backup & Restore (Native Android Drive Picker + Windows File Export/Import)
+    function applyImportedBackupData(rawJson) {
+      try {
+        const imported = JSON.parse(rawJson);
+        if (!imported || !imported.memorization) {
+          showToast('ملف النسخة الاحتياطية غير صالح', 'warn');
+          return;
+        }
+        const def = getDefaultState();
+        state = {
+          ...def,
+          ...imported,
+          memorizedAyahs: imported.memorizedAyahs || {},
+          streak: { ...def.streak, ...(imported.streak || {}) },
+          dailyPlan: { ...def.dailyPlan, ...(imported.dailyPlan || {}) },
+          reminder: { ...def.reminder, ...(imported.reminder || {}) },
+          khatmah: {
+            hadir: { ...def.khatmah.hadir, ...((imported.khatmah && imported.khatmah.hadir) || {}) },
+            ghaib: { ...def.khatmah.ghaib, ...((imported.khatmah && imported.khatmah.ghaib) || {}) },
+          },
+        };
+        state.streak.freezes = Math.min(MAX_FREEZES, Math.max(0, Number(state.streak.freezes) || 0));
+        state.streak.gems = Math.max(0, Number(state.streak.gems) || 0);
+        saveState();
+        applyTheme();
+        renderDashboard();
+        renderHeaderStats();
+        showToast('☁️ تم استعادة حماستك وجميع بياناتك بنجاح!', 'success');
+      } catch (err) {
+        showToast('تعذر قراءة ملف النسخة الاحتياطية', 'warn');
+      }
+    }
+
+    window.onNativeBackupSaved = function(ok) {
+      if (ok) {
+        state.lastBackupAt = new Date().toLocaleString('ar-SY');
+        saveState();
+        renderDashboard();
+        showToast('☁️ تم حفظ نسختك الاحتياطية في Google Drive بنجاح!', 'success');
+      } else {
+        showToast('لم يكتمل حفظ النسخة الاحتياطية', 'warn');
+      }
+    };
+
+    window.onNativeBackupRestored = function(jsonStr) {
+      if (!jsonStr) {
+        showToast('تعذر قراءة الملف من Google Drive', 'warn');
+        return;
+      }
+      applyImportedBackupData(jsonStr);
+    };
+
+    const gdriveBackupBtn = document.getElementById('gdrive-backup-btn');
+    if (gdriveBackupBtn) {
+      gdriveBackupBtn.addEventListener('click', () => {
+        const payload = JSON.stringify(state, null, 2);
+        if (window.AndroidBridge && typeof window.AndroidBridge.backupToGoogleDrive === 'function') {
+          window.AndroidBridge.backupToGoogleDrive(payload);
+        } else {
+          const blob = new Blob([payload], { type: 'application/json' });
+          const url = URL.createObjectURL(blob);
+          const a = document.createElement('a');
+          a.href = url;
+          a.download = `NoorQuran_Backup_${state.currentDate}.json`;
+          a.click();
+          URL.revokeObjectURL(url);
+          state.lastBackupAt = new Date().toLocaleString('ar-SY');
+          saveState();
+          renderDashboard();
+          showToast('تم تنزيل ملف النسخة الاحتياطية — احفظه في مجلد Google Drive على جهازك', 'success');
+        }
+      });
+    }
+
+    const gdriveRestoreBtn = document.getElementById('gdrive-restore-btn');
+    if (gdriveRestoreBtn) {
+      gdriveRestoreBtn.addEventListener('click', () => {
+        if (window.AndroidBridge && typeof window.AndroidBridge.restoreFromGoogleDrive === 'function') {
+          window.AndroidBridge.restoreFromGoogleDrive();
+        } else {
+          const inp = document.getElementById('import-backup-input');
+          if (inp) inp.click();
+        }
+      });
+    }
+
+    // Connected Duolingo-Style Streak Calendar & Freeze Shop
+    let calViewYear = Number((state.currentDate || getTodayISO()).split('-')[0]);
+    let calViewMonth = Number((state.currentDate || getTodayISO()).split('-')[1]) - 1; // 0-indexed
+    const AR_MONTHS = ['يناير', 'فبراير', 'مارس', 'أبريل', 'مايو', 'يونيو', 'يوليو', 'أغسطس', 'سبتمبر', 'أكتوبر', 'نوفمبر', 'ديسمبر'];
+
+    function isoFromYMD(y, m, d) {
+      return `${y}-${String(m + 1).padStart(2, '0')}-${String(d).padStart(2, '0')}`;
+    }
+
+    function renderStreakCalendar() {
+      const grid = document.getElementById('streak-calendar-grid');
+      const titleEl = document.getElementById('cal-month-title');
+      const sumEl = document.getElementById('cal-month-summary');
+      if (!grid || !titleEl) return;
+
+      titleEl.textContent = `${AR_MONTHS[calViewMonth]} ${calViewYear}`;
+      grid.innerHTML = '';
+
+      const firstDayOfWeek = new Date(calViewYear, calViewMonth, 1).getDay(); // 0=Sun..6=Sat
+      const daysInMonth = new Date(calViewYear, calViewMonth + 1, 0).getDate();
+      const log = state.streak.dayLog || {};
+      const todayIso = state.currentDate || getTodayISO();
+
+      let activeCnt = 0, frozenCnt = 0;
+
+      for (let i = 0; i < firstDayOfWeek; i++) {
+        const empty = document.createElement('div');
+        empty.className = 'h-9';
+        grid.appendChild(empty);
+      }
+
+      for (let d = 1; d <= daysInMonth; d++) {
+        const iso = isoFromYMD(calViewYear, calViewMonth, d);
+        const st = log[iso];
+        const isStreakDay = st === 'active' || st === 'frozen';
+        if (st === 'active') activeCnt++;
+        if (st === 'frozen') frozenCnt++;
+
+        const dow = (firstDayOfWeek + d - 1) % 7; // 0=Sun (rightmost in RTL), 6=Sat (leftmost in RTL)
+        const prevIso = addDays(iso, -1);
+        const nextIso = addDays(iso, 1);
+        const prevConnected = isStreakDay && dow > 0 && (log[prevIso] === 'active' || log[prevIso] === 'frozen');
+        const nextConnected = isStreakDay && dow < 6 && (log[nextIso] === 'active' || log[nextIso] === 'frozen');
+
+        const cell = document.createElement('div');
+        cell.className = 'relative h-9 flex items-center justify-center';
+
+        // Connected pill bar behind consecutive streak days (RTL: prev is right, next is left)
+        if (isStreakDay && (prevConnected || nextConnected)) {
+          const bar = document.createElement('div');
+          const barColor = st === 'frozen' ? 'bg-sky-400/30 dark:bg-sky-500/25' : 'bg-amber-400/35 dark:bg-amber-500/30';
+          let posClass = 'inset-x-0';
+          if (prevConnected && !nextConnected) posClass = 'right-0 left-1/2';
+          else if (!prevConnected && nextConnected) posClass = 'left-0 right-1/2';
+          bar.className = `absolute inset-y-1 ${posClass} ${barColor}`;
+          cell.appendChild(bar);
+        }
+
+        const dot = document.createElement('div');
+        const isToday = iso === todayIso;
+        let dotStyle = 'text-slate-600 dark:text-slate-300';
+        let labelHtml = `${d}`;
+        if (st === 'active') {
+          dotStyle = 'bg-amber-500 text-white shadow-sm font-extrabold';
+        } else if (st === 'frozen') {
+          dotStyle = 'bg-sky-500 text-white shadow-sm font-extrabold';
+          labelHtml = `<span class="text-[11px]">❄️</span>`;
+        } else if (isToday) {
+          dotStyle = 'bg-emerald-50 dark:bg-emerald-900/40 text-emerald-800 dark:text-emerald-200 font-extrabold';
+        }
+        const ringClass = isToday ? 'ring-2 ring-emerald-600 dark:ring-amber-300 ring-offset-1 dark:ring-offset-slate-900' : '';
+        dot.className = `relative z-10 w-8 h-8 rounded-full flex items-center justify-center text-xs transition ${dotStyle} ${ringClass}`;
+        dot.title = `${iso} — ${st === 'active' ? 'يوم حماسة مكتمل 🔥' : st === 'frozen' ? 'يوم مجمّد ❄️' : 'لم يُسجّل نشاط'}`;
+        dot.innerHTML = labelHtml;
+        cell.appendChild(dot);
+        grid.appendChild(cell);
+      }
+
+      if (sumEl) {
+        sumEl.textContent = `هذا الشهر: ${activeCnt} يوم حماسة متصل 🔥 • ${frozenCnt} يوم مجمّد ❄️`;
+      }
+    }
+
+    const calPrevBtn = document.getElementById('cal-prev-month-btn');
+    if (calPrevBtn) calPrevBtn.addEventListener('click', () => {
+      calViewMonth -= 1;
+      if (calViewMonth < 0) { calViewMonth = 11; calViewYear -= 1; }
+      renderStreakCalendar();
+    });
+    const calNextBtn = document.getElementById('cal-next-month-btn');
+    if (calNextBtn) calNextBtn.addEventListener('click', () => {
+      calViewMonth += 1;
+      if (calViewMonth > 11) { calViewMonth = 0; calViewYear += 1; }
+      renderStreakCalendar();
+    });
+    const calTodayBtn = document.getElementById('cal-today-btn');
+    if (calTodayBtn) calTodayBtn.addEventListener('click', () => {
+      const parts = (state.currentDate || getTodayISO()).split('-');
+      calViewYear = Number(parts[0]);
+      calViewMonth = Number(parts[1]) - 1;
+      renderStreakCalendar();
+    });
+
+    const buyFreezeBtn = document.getElementById('buy-freeze-btn');
+    if (buyFreezeBtn) {
+      buyFreezeBtn.addEventListener('click', () => {
+        if ((Number(state.streak.freezes) || 0) >= MAX_FREEZES) {
+          showToast('الحد الأقصى لامتلاك التجميدات هو 2 فقط (2/2 ❄️)', 'warn');
+          return;
+        }
+        const curGems = Number(state.streak.gems) || 0;
+        if (curGems < FREEZE_COST_GEMS) {
+          showToast(`تحتاج إلى ${FREEZE_COST_GEMS - curGems} 💎 إضافية لشراء تجميد حماسة`, 'warn');
+          return;
+        }
+        state.streak.gems = curGems - FREEZE_COST_GEMS;
+        state.streak.freezes = Math.min(MAX_FREEZES, (Number(state.streak.freezes) || 0) + 1);
+        saveState();
+        renderDashboard();
+        showToast(`❄️ تم شراء تجميد حماسة! رصيدك الآن: ${state.streak.freezes}/${MAX_FREEZES} تجميد و ${state.streak.gems} 💎`, 'success');
+      });
+    }
+
+    // INITIALIZE
+    applyTheme();
+    syncAndroidWidget();
+    switchTab('dashboard');
+  </script>
+</body>
+</html>
